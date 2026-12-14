@@ -1,7 +1,11 @@
 (function applySiteContent() {
-  const file = (window.location.pathname.split("/").pop() || "index.html") || "index.html";
-  const pageFile = file.endsWith(".html") ? file : "index.html";
-  const bust = "5";
+  const stem = (window.location.pathname || "/")
+    .replace(/\/+$/, "")
+    .split("/")
+    .pop()
+    .replace(/\.html$/i, "") || "index";
+  const pageFile = `${stem}.html`;
+  const bust = "7";
 
   function escapeText(value) {
     return String(value)
@@ -131,7 +135,14 @@
     const links = nav
       .map((item) => {
         if (!item || !item.label || !item.href) return "";
-        const active = item.href === current || (current === "index.html" && item.href === "index.html");
+        const hrefStem = String(item.href)
+          .split("#")[0]
+          .split("?")[0]
+          .replace(/\/+$/, "")
+          .split("/")
+          .pop()
+          .replace(/\.html$/i, "") || "index";
+        const active = `${hrefStem}.html` === current;
         return `<a href="${escapeText(item.href)}"${active ? ' class="active"' : ""}>${escapeText(item.label)}</a>`;
       })
       .join("");
@@ -287,7 +298,7 @@
   function applyAmazonLinks(site) {
     const url = getPath(site, "global.amazonUrl");
     if (!url) return;
-    document.querySelectorAll('a[href*="a.co/"], a[href*="amazon."]').forEach((node) => {
+    document.querySelectorAll('a[href*="a.co/d/0iWIUDML"]').forEach((node) => {
       if (node.hasAttribute("data-cms-href")) return;
       node.setAttribute("href", url);
     });

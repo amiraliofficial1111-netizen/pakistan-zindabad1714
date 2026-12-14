@@ -24,39 +24,39 @@
       "nav": [
         {
           "label": "Home",
-          "href": "index.html"
+          "href": "/"
         },
         {
           "label": "Books",
-          "href": "books.html"
+          "href": "/books"
         },
         {
           "label": "Chapters",
-          "href": "chapters.html"
+          "href": "/chapters"
         },
         {
           "label": "Journal",
-          "href": "journal.html"
+          "href": "/journal"
         },
         {
           "label": "Blogs",
-          "href": "blogs.html"
+          "href": "/blogs"
         },
         {
           "label": "Audiobook",
-          "href": "music.html"
+          "href": "/music"
         },
         {
           "label": "Reviews",
-          "href": "reviews.html"
+          "href": "/reviews"
         },
         {
           "label": "Author",
-          "href": "author.html"
+          "href": "/author"
         },
         {
           "label": "Contact",
-          "href": "contact.html"
+          "href": "/contact"
         }
       ]
     },
@@ -90,7 +90,7 @@
       },
       "tertiaryCta": {
         "label": "Read a chapter",
-        "href": "chapters.html"
+        "href": "/chapters"
       },
       "stats": [
         {
@@ -122,7 +122,7 @@
       "kicker": "Official trailer",
       "heading": "See the argument before you open the book",
       "intro": "A short introduction to Mark H Steffen's Constitution of God, the 2026 author edition.",
-      "videoUrl": "https://drive.google.com/file/d/15_eBE4ceGvYafP9aOXT48Xbc0kzSgR7x/preview",
+      "videoUrl": "assets/trailer.mp4?v=2",
       "linkLabel": "Open full screen",
       "linkUrl": "https://drive.google.com/file/d/15_eBE4ceGvYafP9aOXT48Xbc0kzSgR7x/view?usp=sharing",
       "meta": "Mark Steffen Video Trailer"
@@ -149,7 +149,7 @@
       },
       "secondaryCta": {
         "label": "Request a signed copy",
-        "href": "contact.html"
+        "href": "/contact"
       }
     },
     "principles": [
@@ -166,21 +166,21 @@
           "title": "Which book should I read?",
           "body": "Six questions name this book and the chapter that fits you: foundations, the Second Adam, the nation, or the full arc.",
           "cta": "Start the quiz",
-          "href": "quiz.html"
+          "href": "/quiz"
         },
         {
           "kicker": "Reviews",
           "title": "Read it the way a critic would",
           "body": "Three editorial reviews of the architecture: the fourteen-chapter arc, the civic echo, and how a group can use the book.",
           "cta": "Read the reviews",
-          "href": "reviews.html"
+          "href": "/reviews"
         },
         {
           "kicker": "Journal",
           "title": "Essays from the desk",
           "body": "Divine order, the Second Adam, Heaven and America, and a practical way to read the fourteen chapters with other people.",
           "cta": "Open the journal",
-          "href": "journal.html"
+          "href": "/journal"
         }
       ]
     },
@@ -194,17 +194,17 @@
         {
           "title": "14 Core Chapters",
           "body": "Deep insights, well structured.",
-          "href": "chapters.html"
+          "href": "/chapters"
         },
         {
           "title": "2026 Copyright Edition",
           "body": "Official and authentic.",
-          "href": "book.html"
+          "href": "/book"
         },
         {
           "title": "1 Defining Volume",
           "body": "One complete work.",
-          "href": "book.html"
+          "href": "/book"
         }
       ]
     },
@@ -216,19 +216,19 @@
           "title": "Divine Constitutional Order",
           "body": "How God's original constitution shapes creation, covenant, and the moral architecture of human freedom.",
           "link": "Read the chapter",
-          "href": "chapters.html#chapter-01"
+          "href": "/chapters#chapter-01"
         },
         {
           "title": "Sin, Lineage & Restoration",
           "body": "From the origin of sin through the Second Adam to the lineage chain and the hope of return and renewal.",
           "link": "Read the chapter",
-          "href": "chapters.html#chapter-06"
+          "href": "/chapters#chapter-06"
         },
         {
           "title": "Heaven, America & Purpose",
           "body": "The makeup of creation, the American constitution as a civic echo, and the purpose of life united with the desire of a nation.",
           "link": "Read the chapter",
-          "href": "chapters.html#chapter-14"
+          "href": "/chapters#chapter-14"
         }
       ]
     },
@@ -245,14 +245,14 @@
           "title": "Fragmented Truth",
           "body": "Modern life often separates faith, civic life, and personal purpose. Without a coherent constitutional view of God and humanity, culture drifts from first principles.",
           "link": "Explore the challenge",
-          "href": "book.html"
+          "href": "/book"
         },
         {
           "kicker": "The Vision",
           "title": "One Constitutional Frame",
           "body": "Scripture, lineage, and national ideals are woven into a single arc so readers can see creation, redemption, and calling in one light.",
           "link": "Explore the vision",
-          "href": "chapters.html#chapter-14"
+          "href": "/chapters#chapter-14"
         }
       ]
     },
@@ -264,25 +264,25 @@
           "num": "01",
           "title": "The Original Constitution of God",
           "meta": "Foundations",
-          "href": "chapters.html#chapter-01"
+          "href": "/chapters#chapter-01"
         },
         {
           "num": "06",
           "title": "Jesus as the Second Adam",
           "meta": "Redemption",
-          "href": "chapters.html#chapter-06"
+          "href": "/chapters#chapter-06"
         },
         {
           "num": "12",
           "title": "The American Constitution",
           "meta": "Civic echo",
-          "href": "chapters.html#chapter-12"
+          "href": "/chapters#chapter-12"
         },
         {
           "num": "14",
           "title": "The Purpose of Life and the Desire of America",
           "meta": "Conclusion",
-          "href": "chapters.html#chapter-14"
+          "href": "/chapters#chapter-14"
         }
       ],
       "quizLink": "Which chapter first?",
@@ -297,7 +297,7 @@
           "title": "A Reference List and Recommended Books",
           "body": "Books and references on Heaven and how we enter it, chosen for follow-up reading after the manuscript.",
           "link": "Browse resources",
-          "href": "resources.html",
+          "href": "/resources",
           "image": "assets/resources-books.webp"
         },
         {
@@ -305,7 +305,7 @@
           "title": "Additional Study Materials",
           "body": "Frameworks for theological and constitutional discussion in community.",
           "link": "View study aids",
-          "href": "resources.html",
+          "href": "/resources",
           "image": "assets/resources-notes.webp"
         }
       ]
@@ -321,7 +321,7 @@
             "Clear thesis in each arc",
             "Table of contents on the site for reference"
           ],
-          "href": "chapters.html"
+          "href": "/chapters"
         },
         {
           "title": "Teachers & pastors",
@@ -330,7 +330,7 @@
             "Opening lines for sermons or lectures",
             "Resources page for bibliography growth"
           ],
-          "href": "resources.html"
+          "href": "/resources"
         },
         {
           "title": "Media & institutions",
@@ -339,7 +339,7 @@
             "Contact routing for rights and events",
             "Professional site structure for discovery"
           ],
-          "href": "contact.html"
+          "href": "/contact"
         },
         {
           "title": "Groups & communities",
@@ -348,7 +348,7 @@
             "Discussion questions & prompts",
             "Shared resources and reading plans"
           ],
-          "href": "article-reading-groups.html"
+          "href": "/article-reading-groups"
         }
       ]
     },
@@ -371,11 +371,11 @@
       ],
       "primaryCta": {
         "label": "View all chapters",
-        "href": "chapters.html"
+        "href": "/chapters"
       },
       "secondaryCta": {
         "label": "Explore resources",
-        "href": "resources.html"
+        "href": "/resources"
       }
     },
     "faq": {
@@ -418,11 +418,11 @@
         },
         {
           "label": "View chapters",
-          "href": "chapters.html"
+          "href": "/chapters"
         },
         {
           "label": "Read the reviews",
-          "href": "reviews.html"
+          "href": "/reviews"
         }
       ]
     }
@@ -437,7 +437,7 @@
       "author": "Mark H Steffen",
       "status": "In print",
       "summary": "Heaven, America, and the purpose of life, held in one constitutional and theological argument across fourteen chapters.",
-      "href": "book.html",
+      "href": "/book",
       "cta": "Inside the book",
       "buy": "https://a.co/d/0iWIUDML",
       "buyLabel": "Buy on Amazon",
@@ -453,8 +453,10 @@
       "author": "Mark H Steffen",
       "status": "In print",
       "summary": "A companion on how to live and how to meet death, written to be read with The Constitution of God.",
-      "href": "contact.html",
+      "href": "/contact",
       "cta": "Request a copy",
+      "buy": "https://www.amazon.com/Guidebook-Living-Dying-Mark-Steffen/dp/B0HT4QXYPT/ref=tmm_hrd_swatch_0",
+      "buyLabel": "Buy on Amazon",
       "cover": "assets/guidebook-standing.webp?v=4",
       "featured": false
     }
@@ -592,7 +594,7 @@
       },
       "secondaryCta": {
         "label": "Inside the book",
-        "href": "book.html"
+        "href": "/book"
       }
     },
     "ctaNote": "For media, speaking, or a signed set, write through the contact form.",

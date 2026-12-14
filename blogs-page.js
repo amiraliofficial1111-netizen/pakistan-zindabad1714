@@ -15,7 +15,7 @@
     return Math.min(value, pages);
   };
 
-  const hrefFor = (page) => (page <= 1 ? "blogs.html" : "blogs.html?page=" + page);
+  const hrefFor = (page) => (page <= 1 ? "/blogs" : "/blogs?page=" + page);
 
   const control = (label, page, disabled) => {
     if (disabled) {
@@ -62,7 +62,7 @@
     render(next);
     if (!updateHistory) return;
     const url = hrefFor(next);
-    if (window.location.pathname.endsWith("blogs.html") || window.location.pathname.endsWith("/")) {
+    if (window.location.pathname.endsWith("/blogs") || window.location.pathname.endsWith("/")) {
       history.pushState({ blogPage: next }, "", url);
     }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

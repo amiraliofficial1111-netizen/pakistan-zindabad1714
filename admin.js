@@ -57,19 +57,19 @@
   ]);
 
   const previewMap = {
-    overview: "index.html",
-    theme: "index.html",
-    chrome: "index.html",
-    home: "index.html",
-    music: "index.html",
-    books: "books.html",
-    chapters: "chapters.html",
-    author: "author.html",
-    contact: "contact.html",
-    bookpage: "book.html",
-    resources: "resources.html",
-    quiz: "quiz.html",
-    reviews: "reviews.html",
+    overview: "/",
+    theme: "/",
+    chrome: "/",
+    home: "/",
+    music: "/",
+    books: "/books",
+    chapters: "/chapters",
+    author: "/author",
+    contact: "/contact",
+    bookpage: "/book",
+    resources: "/resources",
+    quiz: "/quiz",
+    reviews: "/reviews",
   };
 
   let pages = [];
@@ -259,13 +259,6 @@
           field("home.trailer.meta", "Video caption", "text"),
           field("home.trailer.linkLabel", "Fullscreen link label", "text"),
           field("home.trailer.linkUrl", "Fullscreen link URL", "url"),
-        ]),
-        group("Audiobook sample", "", [
-          field("home.audiobook.kicker", "Kicker", "text"),
-          field("home.audiobook.heading", "Heading", "text"),
-          field("home.audiobook.body", "Body", "textarea"),
-          field("home.audiobook.folderLabel", "Folder link label", "text"),
-          field("home.audiobook.folderUrl", "Folder link URL", "url"),
         ]),
         group("Edition band", "", [
           field("home.edition.kicker", "Kicker", "text"),
@@ -679,7 +672,7 @@
         author: getPath(site, "global.authorName") || "Mark H Steffen",
         status: "Forthcoming",
         summary: "",
-        href: "contact.html",
+        href: "/contact",
         cta: "Request a copy",
         cover: "assets/constitution-standing.webp?v=4",
         featured: false,
@@ -935,7 +928,7 @@
 
     const showSave = cmsMenus.has(name);
     if (cmsSavebar) cmsSavebar.hidden = !showSave;
-    if (cmsPreview) cmsPreview.href = previewMap[name] || "index.html";
+    if (cmsPreview) cmsPreview.href = previewMap[name] || "/";
 
     if (name === "overview") {
       setCmsStatus("");

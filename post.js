@@ -11,7 +11,7 @@
   function missing() {
     title.textContent = "This post was not found";
     excerpt.textContent = "It may have been removed, or the address is missing the post name.";
-    body.innerHTML = '<p><a href="blogs.html">Return to blogs</a></p>';
+    body.innerHTML = '<p><a href="/blogs">Return to blogs</a></p>';
   }
 
   Promise.all([window.SiteJournal.loadBlogs(), window.SiteJournal.loadJournal()])
@@ -27,11 +27,11 @@
         window.location.replace(post.href);
         return;
       }
-      const home = blogPost ? "blogs.html" : "journal.html";
+      const home = blogPost ? "/blogs" : "/journal";
       const homeLabel = blogPost ? "Back to blogs" : "Back to the journal";
-      const sectionLink = document.querySelector('.crumb a[href="journal.html"]');
+      const sectionLink = document.querySelector('.crumb a[href="/journal"]');
       if (blogPost && sectionLink) {
-        sectionLink.href = "blogs.html";
+        sectionLink.href = "/blogs";
         sectionLink.textContent = "Blogs";
       }
       document.title = `${post.title} | Mark H Steffen`;

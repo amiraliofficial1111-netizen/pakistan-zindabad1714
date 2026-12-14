@@ -16,8 +16,8 @@
   }
 
   function postHref(post) {
-    if (post.body && post.body.trim()) return `post.html?slug=${encodeURIComponent(post.slug)}`;
-    return post.href || `post.html?slug=${encodeURIComponent(post.slug)}`;
+    if (post.body && post.body.trim()) return `/post?slug=${encodeURIComponent(post.slug)}`;
+    return post.href || `/post?slug=${encodeURIComponent(post.slug)}`;
   }
 
   function looksLikeHtml(text) {
@@ -50,7 +50,7 @@
         if (line.startsWith("## ")) return `<h2>${escapeText(line.slice(3))}</h2>`;
         const html = escapeText(line).replace(/\n/g, "<br>");
         return `<p>${html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, url) => {
-          if (!/^(https?:\/\/|[a-z0-9./_-]+\.html(?:\?[^)\s]*)?)$/i.test(url)) return match;
+          if (!/^(https?:\/\/|\/?[a-z0-9./_-]+(?:\.html)?(?:[?#][^)\s]*)?)$/i.test(url)) return match;
           return `<a href="${url}">${label}</a>`;
         })}</p>`;
       })

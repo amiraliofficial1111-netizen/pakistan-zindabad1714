@@ -83,9 +83,9 @@
         "Then use the essay on divine constitutional order to test whether you can say the opening argument in plain language.",
       ],
       links: [
-        ["chapters.html", "Open the chapter list", true],
-        ["article-divine-order.html", "Read the foundations essay", false],
-        ["book.html", "Book overview", false],
+        ["/chapters", "Open the chapter list", true],
+        ["/article-divine-order", "Read the foundations essay", false],
+        ["/book", "Book overview", false],
       ],
     },
     restoration: {
@@ -99,9 +99,9 @@
         "When the middle arc is clear, go back to chapter 1 so the restoration has a constitution to restore.",
       ],
       links: [
-        ["chapters.html", "Open the chapter list", true],
-        ["article-second-adam.html", "Read the Second Adam essay", false],
-        ["reviews.html", "Read the editorial reviews", false],
+        ["/chapters", "Open the chapter list", true],
+        ["/article-second-adam", "Read the Second Adam essay", false],
+        ["/reviews", "Read the editorial reviews", false],
       ],
     },
     nation: {
@@ -115,9 +115,9 @@
         "Go back to chapters 1 through 3 before you teach the ending. The echo is only as clear as the voice it repeats.",
       ],
       links: [
-        ["chapters.html", "Open the chapter list", true],
-        ["article-america.html", "Read the America essay", false],
-        ["contact.html", "Ask about a speaking date", false],
+        ["/chapters", "Open the chapter list", true],
+        ["/article-america", "Read the America essay", false],
+        ["/contact", "Ask about a speaking date", false],
       ],
     },
     full: {
@@ -131,9 +131,9 @@
         "Use the group-reading essay if other people will walk the fourteen chapters with you.",
       ],
       links: [
-        ["chapters.html", "Open the chapter list", true],
-        ["article-reading-groups.html", "How a group can read it", false],
-        ["contact.html#newsletter", "Release notes", false],
+        ["/chapters", "Open the chapter list", true],
+        ["/article-reading-groups", "How a group can read it", false],
+        ["/contact#newsletter", "Release notes", false],
       ],
     },
   };

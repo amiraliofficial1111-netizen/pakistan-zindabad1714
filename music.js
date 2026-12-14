@@ -588,7 +588,6 @@
       '<span class="site-music__kicker" data-music-status>Paused</span>',
       '<span class="site-music__title" data-music-title>Music</span>',
       "</span>",
-      '<span class="site-music__time" data-music-time>0:00</span>',
       "</div>",
       '<div class="site-music__bar" data-music-bar role="progressbar" aria-label="Music progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-music-progress></span></div>',
       '<div class="site-music__actions">',
@@ -838,7 +837,7 @@
       if (panel) panel.scrollIntoView({ block: "center" });
       return;
     }
-    location.href = "music.html#" + id;
+    location.href = "/music#" + id;
   }, true);
 
   document.addEventListener("pointerdown", (event) => {

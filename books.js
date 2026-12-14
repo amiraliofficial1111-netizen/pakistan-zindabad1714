@@ -1,7 +1,7 @@
 /* Add a published book by copying an object into BOOKS.
    Put the cover file in assets/, then set cover to that path.
    status: "In print" or "Forthcoming"
-   href: a detail page, or "contact.html" when the book has no page yet.
+   href: a detail page, or "/contact" when the book has no page yet.
    buy: a retailer URL. When set, the shelf shows a purchase button.
    featured: true opens that book first. Leave it on one volume.
    Order in this list is the order on the shelf.
@@ -15,7 +15,7 @@
      author: "Mark H Steffen",
      status: "Forthcoming",
      summary: "One or two sentences a reader can use.",
-     href: "contact.html",
+     href: "/contact",
      cta: "Request a copy",
      cover: "assets/new-book-standing.webp",
      featured: false
@@ -32,7 +32,7 @@ const BOOKS_FALLBACK = [
     status: "In print",
     summary:
       "Heaven, America, and the purpose of life, held in one constitutional and theological argument across fourteen chapters.",
-    href: "book.html",
+    href: "/book",
     cta: "Inside the book",
     buy: "https://a.co/d/0iWIUDML",
     buyLabel: "Buy on Amazon",
@@ -49,8 +49,10 @@ const BOOKS_FALLBACK = [
     status: "In print",
     summary:
       "A companion on how to live and how to meet death, written to be read with The Constitution of God.",
-    href: "contact.html",
+    href: "/contact",
     cta: "Request a copy",
+    buy: "https://www.amazon.com/Guidebook-Living-Dying-Mark-Steffen/dp/B0HT4QXYPT/ref=tmm_hrd_swatch_0",
+    buyLabel: "Buy on Amazon",
     cover: "assets/guidebook-standing.webp?v=4",
     featured: false
   }
@@ -222,7 +224,7 @@ function buildFilters(statuses, onChange) {
 function buildStage(book) {
   const artLink = document.createElement("a");
   artLink.className = "books-stage__art";
-  artLink.href = book.href || "contact.html";
+  artLink.href = book.href || "/contact";
   const image = document.createElement("img");
   image.src = book.cover;
   image.alt = `${book.title}, cover`;
@@ -265,9 +267,9 @@ function buildStage(book) {
     actions.append(actionLink(book.buy, book.buyLabel || "Buy the book", "btn btn-primary"));
   }
   const detailClass = book.buy ? "btn btn-secondary" : "btn btn-primary";
-  actions.append(actionLink(book.href || "contact.html", book.cta || "Request a copy", detailClass));
-  if (!book.buy && (book.href || "contact.html") !== "contact.html") {
-    actions.append(actionLink("contact.html", "Request a copy", "btn btn-secondary"));
+  actions.append(actionLink(book.href || "/contact", book.cta || "Request a copy", detailClass));
+  if (!book.buy && (book.href || "/contact") !== "/contact") {
+    actions.append(actionLink("/contact", "Request a copy", "btn btn-secondary"));
   }
   copy.append(actions);
 

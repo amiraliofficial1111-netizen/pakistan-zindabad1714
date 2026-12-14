@@ -531,7 +531,29 @@ class SiteHandler(SimpleHTTPRequestHandler):
                 return
             self.read_site_file(site_name)
             return
+        self.rewrite_clean_url()
         super().do_GET()
+
+    def rewrite_clean_url(self):
+        parsed = urlparse(self.path)
+        raw = unquote(parsed.path)
+        if raw != "/" and raw.endswith("/"):
+            raw = raw[:-1]
+        rel = raw.lstrip("/")
+        if not rel or "." in os.path.basename(rel):
+            return
+        root = os.path.normpath(ROOT)
+        candidate = os.path.normpath(os.path.join(root, rel))
+        if os.path.commonpath([root, candidate]) != root:
+            return
+        if os.path.exists(candidate):
+            return
+        html = candidate + ".html"
+        if os.path.isfile(html) and os.path.commonpath([root, os.path.normpath(html)]) == root:
+            rewritten = "/" + os.path.relpath(html, root).replace(os.sep, "/")
+            if parsed.query:
+                rewritten += "?" + parsed.query
+            self.path = rewritten
 
     def do_POST(self):
         path = urlparse(self.path).path

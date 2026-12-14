@@ -575,8 +575,8 @@ if (contactForm) {
         "The site names three commitments with the book: absolute faith, absolute love, and absolute obedience.",
       ],
       links: [
-        ["book.html", "Book overview"],
-        ["chapters.html", "All 14 chapters"],
+        ["/book", "Book overview"],
+        ["/chapters", "All 14 chapters"],
       ],
       chips: ["Where should I start?", "What is chapter 6?", "Who is it for?"],
     },
@@ -587,8 +587,8 @@ if (contactForm) {
         "There is one book. The quiz chooses the door. Foundations are chapters 1–5, restoration is chapters 6–10, and nation and purpose are chapters 11–14. Readers who want the whole argument start at chapter 1.",
       ],
       links: [
-        ["quiz.html", "Take the reader quiz"],
-        ["chapters.html", "See the three paths"],
+        ["/quiz", "Take the reader quiz"],
+        ["/chapters", "See the three paths"],
       ],
       chips: ["What is chapter 1?", "What is chapter 12?", "How do groups read it?"],
     },
@@ -599,8 +599,8 @@ if (contactForm) {
         "The site is built for individual readers, teachers and pastors, study groups, and for media or institutions arranging a conversation. Each of those uses is described on the home page.",
       ],
       links: [
-        ["index.html#home-audience", "Who it’s for"],
-        ["article-reading-groups.html", "How a group can read it"],
+        ["/#home-audience", "Who it’s for"],
+        ["/article-reading-groups", "How a group can read it"],
       ],
       chips: ["Where should I start?", "How do I contact Mark?"],
     },
@@ -612,8 +612,8 @@ if (contactForm) {
         "The site calls this a civic echo of a prior theological order, not a substitute for it. Chapters 1–3 are the voice that echo repeats.",
       ],
       links: [
-        ["article-america.html", "Heaven, America, and one vocabulary"],
-        ["quiz.html#nation", "Start at nation and purpose"],
+        ["/article-america", "Heaven, America, and one vocabulary"],
+        ["/quiz#nation", "Start at nation and purpose"],
       ],
       chips: ["What is chapter 14?", "What is divine order?"],
     },
@@ -625,8 +625,8 @@ if (contactForm) {
         "On this site that block is the Restoration path.",
       ],
       links: [
-        ["article-second-adam.html", "Why the book turns there"],
-        ["quiz.html#restoration", "Start at chapter 6"],
+        ["/article-second-adam", "Why the book turns there"],
+        ["/quiz#restoration", "Start at chapter 6"],
       ],
       chips: ["What is chapter 8?", "Where should I start?"],
     },
@@ -638,8 +638,8 @@ if (contactForm) {
         "The later chapters about a nation assume this opening. The site’s essay on divine constitutional order walks through why.",
       ],
       links: [
-        ["article-divine-order.html", "Read the foundations essay"],
-        ["quiz.html#foundations", "Start at chapter 1"],
+        ["/article-divine-order", "Read the foundations essay"],
+        ["/quiz#foundations", "Start at chapter 1"],
       ],
       chips: ["What is chapter 4?", "What is the book about?"],
     },
@@ -651,8 +651,8 @@ if (contactForm) {
         "The group essay suggests four questions for every meeting: the claim about God, the claim about human beings, the claim about a people, and which commitment — faith, love, or obedience — the chapter weighs.",
       ],
       links: [
-        ["article-reading-groups.html", "How to read with a group"],
-        ["resources.html", "Study resources"],
+        ["/article-reading-groups", "How to read with a group"],
+        ["/resources", "Study resources"],
       ],
       chips: ["Where should I start?", "What are the reviews?"],
     },
@@ -662,7 +662,7 @@ if (contactForm) {
       paragraphs: [
         "The reviews are editorial assessments published on this site. They read the chapter architecture and the author’s public framing. They are not reprints from an outside magazine, and they do not pretend to quote pages that are not public here.",
       ],
-      links: [["reviews.html", "Read the reviews"]],
+      links: [["/reviews", "Read the reviews"]],
       chips: ["What is the book about?", "Where should I start?"],
     },
     {
@@ -671,7 +671,7 @@ if (contactForm) {
       paragraphs: [
         "The journal is the desk essays. Open it for the full list, including any note published since the original four.",
       ],
-      links: [["journal.html", "Open the journal"]],
+      links: [["/journal", "Open the journal"]],
       chips: ["What is chapter 6?", "How do groups read it?"],
     },
     {
@@ -682,8 +682,8 @@ if (contactForm) {
         "Interviews and speaking requests go through the contact form.",
       ],
       links: [
-        ["author.html", "Author profile"],
-        ["contact.html", "Contact"],
+        ["/author", "Author profile"],
+        ["/contact", "Contact"],
       ],
       chips: ["How do I contact Mark?", "What is the book about?"],
     },
@@ -694,8 +694,8 @@ if (contactForm) {
         "Use the contact form for media, speaking, partnerships, and reader questions. Name the topic in the message. The same page has a newsletter signup for release news.",
       ],
       links: [
-        ["contact.html", "Contact form"],
-        ["contact.html#newsletter", "Newsletter"],
+        ["/contact", "Contact form"],
+        ["/contact#newsletter", "Newsletter"],
       ],
       chips: ["Who is Mark H Steffen?", "Where should I start?"],
     },
@@ -707,7 +707,7 @@ if (contactForm) {
       ],
       links: [
         ["https://a.co/d/0iWIUDML", "Buy on Amazon"],
-        ["contact.html", "Request a signed copy"],
+        ["/contact", "Request a signed copy"],
       ],
       chips: ["What is the book about?", "Where should I start?"],
     },
@@ -717,7 +717,7 @@ if (contactForm) {
       paragraphs: [
         "The Resources page points to a reference list on Heaven and how we enter it, plus study materials meant to sit beside the fourteen chapters. It also describes a simple workflow: read one chapter, write the claims in plain language, then cross-check.",
       ],
-      links: [["resources.html", "Resources"]],
+      links: [["/resources", "Resources"]],
       chips: ["How do groups read it?", "Where should I start?"],
     },
     {
@@ -726,7 +726,7 @@ if (contactForm) {
       paragraphs: [
         "I’m the reading guide on this website. I answer from these public pages: the book, the chapters, the quiz, the reviews, and the journal. I am not Mark H Steffen, and I don’t describe manuscript pages that are not published here.",
       ],
-      links: [["book.html", "Start with the book"]],
+      links: [["/book", "Start with the book"]],
       chips: ["What is the book about?", "Where should I start?"],
     },
   ];
@@ -868,10 +868,10 @@ if (contactForm) {
 
   const dock = document.createElement("div");
   dock.className = "guide-dock";
-  if (!location.pathname.endsWith("quiz.html")) {
+  if (!location.pathname.endsWith("/quiz")) {
     const quiz = document.createElement("a");
     quiz.className = "guide-quiz";
-    quiz.href = "quiz.html";
+    quiz.href = "/quiz";
     quiz.textContent = "Reader quiz";
     dock.appendChild(quiz);
   }
@@ -980,16 +980,16 @@ if (contactForm) {
   function chapterAnswer(number) {
     const titleText = chapters[number - 1];
     const path = number <= 5 ? "Foundations, chapters 1–5" : number <= 10 ? "Restoration, chapters 6–10" : "Nation and Purpose, chapters 11–14";
-    const essay = number <= 5 ? ["article-divine-order.html", "Foundations essay"] : number <= 10 ? ["article-second-adam.html", "Second Adam essay"] : ["article-america.html", "America essay"];
+    const essay = number <= 5 ? ["/article-divine-order", "Foundations essay"] : number <= 10 ? ["/article-second-adam", "Second Adam essay"] : ["/article-america", "America essay"];
     return {
       paragraphs: [
         "Chapter " + String(number).padStart(2, "0") + " is “" + titleText + ".” " + chapterSummaries[number - 1],
         "It sits in " + path + ".",
       ],
       links: [
-        ["chapters.html#chapter-" + String(number).padStart(2, "0"), "Open this chapter"],
+        ["/chapters#chapter-" + String(number).padStart(2, "0"), "Open this chapter"],
         essay,
-        ["quiz.html", "Find your starting chapter"],
+        ["/quiz", "Find your starting chapter"],
       ],
       chips: ["Where should I start?", "What is the book about?"],
     };
@@ -1011,8 +1011,8 @@ if (contactForm) {
       return {
         paragraphs: ["You’re welcome. The chapter list and the quiz are the fastest next steps."],
         links: [
-          ["quiz.html", "Reader quiz"],
-          ["chapters.html", "Chapters"],
+          ["/quiz", "Reader quiz"],
+          ["/chapters", "Chapters"],
         ],
         chips: welcome.chips,
       };
@@ -1041,8 +1041,8 @@ if (contactForm) {
           "I can answer from this site: the book’s argument, any chapter by number, the quiz, the reviews, the journal, the author, and how to get in touch.",
         ],
         links: [
-          ["book.html", "Book overview"],
-          ["contact.html", "Contact"],
+          ["/book", "Book overview"],
+          ["/contact", "Contact"],
         ],
         chips: welcome.chips,
       };

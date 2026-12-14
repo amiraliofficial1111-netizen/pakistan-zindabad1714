@@ -185,14 +185,14 @@ ul { margin: 0; padding: 0; }
 }
 .nav-links a:hover { color: var(--ink); background: rgba(228, 193, 156, 0.08); }
 .nav-links a.active { color: var(--ink); background: rgba(228, 193, 156, 0.12); }
-.nav-links a[href="contact.html"] {
+.nav-links a[href="/contact"] {
   background: var(--gold);
   color: var(--ink-dark);
   margin-left: 0.35rem;
   padding-inline: 0.85rem;
 }
-.nav-links a[href="contact.html"]:hover,
-.nav-links a[href="contact.html"].active { background: #f0d8bc; color: var(--ink-dark); }
+.nav-links a[href="/contact"]:hover,
+.nav-links a[href="/contact"].active { background: #f0d8bc; color: var(--ink-dark); }
 .menu-btn {
   display: none;
   border: 1px solid rgba(228, 193, 156, 0.55);
@@ -754,9 +754,9 @@ ul { margin: 0; padding: 0; }
 }
 .nav-links { justify-self: center; gap: 0.15rem; }
 .nav-links a,
-.nav-links a[href="contact.html"],
-.nav-links a[href="contact.html"]:hover,
-.nav-links a[href="contact.html"].active,
+.nav-links a[href="/contact"],
+.nav-links a[href="/contact"]:hover,
+.nav-links a[href="/contact"].active,
 .nav-links a.active {
   background: transparent;
   color: rgba(246, 241, 231, 0.78);
@@ -773,14 +773,14 @@ ul { margin: 0; padding: 0; }
 }
 .nav-links a:hover,
 .nav-links a.active,
-.nav-links a[href="contact.html"].active {
+.nav-links a[href="/contact"].active {
   color: #fff;
   -webkit-text-fill-color: #fff;
   background: transparent;
 }
 @media (min-width: 1101px) and (max-width: 1360px) {
   .nav-links a,
-  .nav-links a[href="contact.html"],
+  .nav-links a[href="/contact"],
   .nav-links a.active {
     letter-spacing: 0.07em;
     font-size: 0.74rem;
@@ -995,7 +995,7 @@ ul { margin: 0; padding: 0; }
     padding: 0.5rem;
   }
   .nav-links.open { display: flex; }
-  .nav-links a, .nav-links a[href="contact.html"] { letter-spacing: 0.04em; font-size: 0.92rem; text-transform: none; padding: 0.75rem 0.85rem; }
+  .nav-links a, .nav-links a[href="/contact"] { letter-spacing: 0.04em; font-size: 0.92rem; text-transform: none; padding: 0.75rem 0.85rem; }
   .nav-links a.active::after { display: none; }
 }
 
@@ -3755,9 +3755,9 @@ button.btn.is-pressing,
   .nav-links.open a,
   .nav-links.open a.active,
   .nav-links.open a:hover,
-  .nav-links.open a[href="contact.html"],
-  .nav-links.open a[href="contact.html"]:hover,
-  .nav-links.open a[href="contact.html"].active {
+  .nav-links.open a[href="/contact"],
+  .nav-links.open a[href="/contact"]:hover,
+  .nav-links.open a[href="/contact"].active {
     display: block;
     width: auto;
     text-align: left;
@@ -6079,14 +6079,7 @@ button.admin-desk__link {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.site-music__time {
-  margin-left: auto;
-  flex: none;
-  color: var(--faint);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
+.site-music__time { display: none; }
 .site-music__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
 .site-music__actions button {
   display: inline-flex;

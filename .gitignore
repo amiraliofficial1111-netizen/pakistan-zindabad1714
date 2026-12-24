@@ -1,4 +1,10 @@
 .vercel
 credentials.json
+.desk-tokens
+leads.json
 __pycache__/
 *.bak
+node_modules/
+
+# Local Netlify folder
+.netlify

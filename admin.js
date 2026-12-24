@@ -66,7 +66,7 @@
     chapters: "/chapters",
     author: "/author",
     contact: "/contact",
-    bookpage: "/book",
+    bookpage: "/books",
     resources: "/resources",
     quiz: "/quiz",
     reviews: "/reviews",
@@ -93,7 +93,7 @@
     try {
       response = await fetch(path, { ...options, headers });
     } catch (error) {
-      throw new Error("The desk can only save while this site is running on the local server.");
+      throw new Error("The desk could not reach the site server.");
     }
     const data = await response.json().catch(() => ({}));
     if (response.status === 401 && path !== "/api/login") {
@@ -112,12 +112,41 @@
     if (deskTitle) deskTitle.textContent = "Website manager";
   }
 
+  function editorRoute() {
+    const path = window.location.pathname.replace(/\/$/, "");
+    if (path.endsWith("/backend/new")) return { mode: "new" };
+    const edit = path.match(/\/backend\/edit\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+    if (edit) return { mode: "edit", slug: edit[1] };
+    const view = path.match(/\/backend\/view\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+    if (view) return { mode: "view", slug: view[1] };
+    return null;
+  }
+
   function showApp() {
     document.body.classList.remove("is-admin-locked");
     gate.hidden = true;
     app.hidden = false;
     if (deskTitle) deskTitle.textContent = "Website manager";
-    return setMenu("blogs");
+    const route = editorRoute();
+    const savedMenu = sessionStorage.getItem("desk-menu");
+    const savedNotice = sessionStorage.getItem("desk-notice");
+    sessionStorage.removeItem("desk-menu");
+    sessionStorage.removeItem("desk-notice");
+    if (route) {
+      return setMenu("blogs", { keepEditor: true }).then(() => {
+        if (route.mode === "new") return showBlogsEditor("new");
+        const post = blogPosts.find((item) => item.slug === route.slug);
+        if (!post) {
+          window.location.replace("/backend");
+          return;
+        }
+        if (route.mode === "view") return showBlogReader(post);
+        startEdit(post);
+      });
+    }
+    return setMenu(savedMenu || "overview").then(() => {
+      if (savedNotice && indexStatus) indexStatus.textContent = savedNotice;
+    });
   }
 
   function getPath(obj, path) {
@@ -911,16 +940,18 @@
     root.append(list, preview);
   }
 
-  function setMenu(name) {
+  function setMenu(name, options) {
     activeMenu = name;
+    document.body.classList.toggle("is-dashboard", name === "overview");
     if (name !== "seo") closeNavDialog();
     menuButtons.forEach((button) => {
       const active = button.dataset.menu === name;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-selected", active ? "true" : "false");
     });
+    const shownPanel = name === "drafts" ? "blogs" : name;
     document.querySelectorAll("[data-panel]").forEach((panel) => {
-      panel.hidden = panel.getAttribute("data-panel") !== name;
+      panel.hidden = panel.getAttribute("data-panel") !== shownPanel;
       if (name !== "music") {
         panel.querySelectorAll("audio").forEach((node) => node.pause());
       }
@@ -931,16 +962,19 @@
     if (cmsPreview) cmsPreview.href = previewMap[name] || "/";
 
     if (name === "overview") {
-      setCmsStatus("");
       return Promise.resolve();
     }
-    if (name === "blogs") {
-      showBlogsIndex();
+    if (name === "blogs" || name === "drafts") {
+      listMode = name === "drafts" ? "drafts" : "posts";
+      if (!(options && options.keepEditor)) showBlogsIndex();
       return refreshBlogs();
     }
     if (name === "account") {
       if (accountStatus) accountStatus.textContent = "";
       return Promise.resolve();
+    }
+    if (name === "leads") {
+      return refreshLeads();
     }
     if (name === "seo") {
       return refreshPages().then(() => {
@@ -962,6 +996,7 @@
 
   function showBlogsIndex(message) {
     if (!blogsIndex || !blogsEditor) return;
+    document.body.classList.remove("is-blog-writing");
     blogsIndex.hidden = false;
     blogsEditor.hidden = true;
     if (blogsReader) blogsReader.hidden = true;
@@ -971,17 +1006,19 @@
   }
 
   function showBlogsEditor(mode, html) {
+    document.body.classList.add("is-blog-writing");
     blogsIndex.hidden = true;
     blogsEditor.hidden = false;
     if (blogsReader) blogsReader.hidden = true;
     if (indexStatus) indexStatus.textContent = "";
     if (mode === "new") {
       resetPostForm();
-      formTitle.textContent = "Add New Blog";
+      if (formTitle) formTitle.textContent = "Add New Blog";
       setPostStatus("");
     }
     return ensureEditor().then(() => {
-      setBodyHtml(html || "");
+      if (html) setBodyHtml(html);
+      updateBlogSeo();
     });
   }
 
@@ -997,8 +1034,8 @@
     if (status) status.textContent = message;
   }
 
-  const editorUiVersion = "v9";
   let activeRich = null;
+  let blogComposerReady = false;
 
   function getEditor(id) {
     return window.tinymce ? window.tinymce.get(id || "post-body") : null;
@@ -1068,43 +1105,360 @@
   }
 
   function ensureEditor() {
-    if (!window.tinymce) {
-      return Promise.reject(new Error("The writing desk failed to load. Refresh and try again."));
+    bindBlogComposer();
+    return Promise.resolve(null);
+  }
+
+  function blogEditor() {
+    return document.querySelector("[data-blog-editor]");
+  }
+
+  function blogSlug(title) {
+    const slug = String(title || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 72);
+    return slug || "note";
+  }
+
+  function focusKeywords() {
+    if (!postForm) return [];
+    return String(postForm.elements.keywords.value || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+
+  function wordCount(html) {
+    const text = plainFromHtml(html);
+    if (!text) return 0;
+    return text.split(/\s+/).filter(Boolean).length;
+  }
+
+  function showFeatured(url, alt) {
+    const preview = document.querySelector("[data-feature-preview]");
+    const empty = document.querySelector("[data-feature-empty]");
+    if (postForm) postForm.elements.image.value = url || "";
+    if (!preview || !empty) return;
+    if (url) {
+      preview.hidden = false;
+      preview.src = url;
+      preview.alt = alt || "";
+      empty.hidden = true;
+    } else {
+      preview.hidden = true;
+      preview.removeAttribute("src");
+      empty.hidden = false;
     }
-    const existing = getEditor("post-body");
-    if (existing) {
-      if (existing.getParam("desk_word_ui") === editorUiVersion) return Promise.resolve(existing);
-      existing.remove();
+  }
+
+  function updateBlogSeo() {
+    if (!postForm) return;
+    const title = postForm.elements.title.value.trim();
+    const metaTitle = postForm.elements.metaTitle.value.trim();
+    const meta = postForm.elements.metaDescription.value.trim();
+    const alt = postForm.elements.imageAlt.value.trim();
+    const keywords = focusKeywords();
+    const focus = (keywords[0] || "").toLowerCase();
+    const bodyText = plainFromHtml(getBodyHtml()).toLowerCase();
+    const words = wordCount(getBodyHtml());
+    const slug = editing || blogSlug(title);
+    const slugOk = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+    const checks = [
+      { pass: title.length > 0, text: "Add a title" },
+      { pass: meta.length > 0, text: "Add a meta description" },
+      { pass: keywords.length >= 2 && keywords.length <= 5, text: `Use 2 to 5 focus keywords (current: ${keywords.length})` },
+      { pass: words >= 300, text: `Content is short (current: ${words} words)` },
+      { pass: Boolean(title) && slugOk, text: "URL slug needs lowercase letters, numbers, and hyphens" },
+      { pass: alt.length >= 8, text: "Add a descriptive image alt text" },
+      { pass: Boolean(focus) && title.toLowerCase().includes(focus), text: "Put a focus keyword in the title" },
+      { pass: Boolean(focus) && bodyText.includes(focus), text: "Use a focus keyword in the content" },
+    ];
+    checks.forEach((check) => {
+      if (check.pass && check.text.startsWith("Add a title")) check.text = "Title is added";
+      if (check.pass && check.text.startsWith("Add a meta")) check.text = "Meta description is added";
+      if (check.pass && check.text.startsWith("Use 2")) check.text = `Focus keywords look good (current: ${keywords.length})`;
+      if (check.pass && check.text.startsWith("Content is short")) check.text = `Content length is strong (current: ${words} words)`;
+      if (check.pass && check.text.startsWith("URL slug needs")) check.text = "URL slug uses lowercase letters, numbers, and hyphens";
+      if (check.pass && check.text.startsWith("Add a descriptive")) check.text = "Image alt text is descriptive";
+      if (check.pass && check.text.startsWith("Put a focus")) check.text = "Focus keyword is in the title";
+      if (check.pass && check.text.startsWith("Use a focus")) check.text = "Focus keyword is in the content";
+    });
+    const score = Math.round((checks.filter((check) => check.pass).length / checks.length) * 100);
+    const scoreNode = document.querySelector("[data-seo-score]");
+    const bar = document.querySelector("[data-seo-bar]");
+    const hint = document.querySelector("[data-seo-hint]");
+    const list = document.querySelector("[data-seo-list]");
+    const previewTitle = document.querySelector("[data-seo-title]");
+    const previewUrl = document.querySelector("[data-seo-url]");
+    const previewMeta = document.querySelector(".blog-seo__preview-meta");
+    if (scoreNode) scoreNode.textContent = String(score);
+    if (bar) bar.style.width = `${score}%`;
+    if (hint) hint.textContent = title ? "" : "Add a title to start";
+    if (previewTitle) previewTitle.textContent = metaTitle || title || "Post title";
+    if (previewUrl) previewUrl.textContent = `${window.location.host}/post?slug=${slug}`;
+    if (previewMeta) previewMeta.textContent = meta || "Meta description";
+    if (list) {
+      list.replaceChildren();
+      checks.forEach((check) => {
+        const item = document.createElement("li");
+        item.className = check.pass ? "is-pass" : "is-fail";
+        item.textContent = check.text;
+        list.append(item);
+      });
     }
-    return window.tinymce
-      .init({
-        selector: "#post-body",
-        license_key: "gpl",
-        base_url: "https://cdn.jsdelivr.net/npm/tinymce@7.6.1",
-        suffix: ".min",
-        height: 480,
-        menubar: false,
-        statusbar: true,
-        desk_word_ui: editorUiVersion,
-        plugins: "advlist autolink image link lists media table wordcount",
-        toolbar:
-          "undo redo | fontfamily fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media table",
-        font_family_formats:
-          "Calibri=calibri,candara,segoe,segoe ui,optima,arial,sans-serif; Cambria=cambria,georgia,serif; Georgia=georgia,palatino,serif; Arial=arial,helvetica,sans-serif; Times New Roman=times new roman,times,serif; Courier New=courier new,courier,monospace; Verdana=verdana,geneva,sans-serif; Comic Sans MS=comic sans ms,sans-serif; Trebuchet MS=trebuchet ms,geneva,sans-serif",
-        font_size_formats: "8pt 9pt 10pt 11pt 12pt 14pt 16pt 18pt 20pt 24pt 28pt 36pt 48pt 72pt",
-        toolbar_mode: "sliding",
-        toolbar_sticky: true,
-        branding: false,
-        promotion: false,
-        skin: "oxide-dark",
-        content_css: "dark",
-        content_style:
-          "body { font-family: Outfit, Calibri, Arial, sans-serif; font-size: 15px; line-height: 1.65; color: #f6f1e7; background: transparent; margin: 0.85rem 1rem; } p { margin: 0 0 0.75em; } a { color: #e4c19c; }",
-        contextmenu: "link image table",
-        relative_urls: false,
-        convert_urls: false,
-      })
-      .then((editors) => editors[0]);
+  }
+
+  async function uploadBlogImage(file) {
+    const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    if (!allowed.includes(file.type)) throw new Error("Use a JPG, PNG, GIF, or WebP image.");
+    if (file.size > 5_000_000) throw new Error("Images must be 5MB or smaller.");
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("That image could not be read."));
+      reader.readAsDataURL(file);
+    });
+    const saved = await api("/api/blogs/image", {
+      method: "POST",
+      body: JSON.stringify({ name: file.name, type: file.type, data }),
+    });
+    return saved.url;
+  }
+
+  function insertBlogHtml(html) {
+    const editor = blogEditor();
+    if (!editor) return;
+    editor.focus();
+    document.execCommand("insertHTML", false, html);
+    updateBlogSeo();
+  }
+
+  function formatBlogBlock(tag) {
+    const editor = blogEditor();
+    if (!editor) return;
+    editor.focus();
+    document.execCommand("formatBlock", false, tag);
+    updateBlogSeo();
+  }
+
+  function applySectionId() {
+    const editor = blogEditor();
+    if (!editor) return;
+    const current = window.getSelection();
+    const raw = window.prompt("Section ID", "");
+    if (!raw) return;
+    const id = raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+    if (!id) {
+      setPostStatus("Use letters, numbers, and hyphens for the section ID.");
+      return;
+    }
+    let node = current && current.anchorNode;
+    if (node && node.nodeType === 3) node = node.parentElement;
+    const block = node && node.closest ? node.closest("h1,h2,h3,p,li") : null;
+    if (!block || !editor.contains(block)) {
+      setPostStatus("Select a heading, then set its section ID.");
+      return;
+    }
+    block.id = id;
+    updateBlogSeo();
+  }
+
+  function bindBlogComposer() {
+    if (blogComposerReady || !postForm) return;
+    blogComposerReady = true;
+    const editor = blogEditor();
+    const featureFile = document.getElementById("post-image-file");
+    const inlineFile = document.getElementById("post-inline-file");
+    const galleryFile = document.getElementById("post-gallery-file");
+    const featureDrop = document.querySelector("[data-feature-drop]");
+    const editorCard = document.querySelector("[data-editor-card]");
+    const fullButton = document.querySelector("[data-full-screen]");
+
+    const watch = () => updateBlogSeo();
+    ["title", "imageAlt", "metaTitle", "metaDescription", "keywords"].forEach((name) => {
+      const field = postForm.elements[name];
+      if (field) field.addEventListener("input", watch);
+    });
+    if (editor) {
+      editor.addEventListener("input", watch);
+      editor.addEventListener("dragover", (event) => event.preventDefault());
+      editor.addEventListener("drop", async (event) => {
+        const files = Array.from(event.dataTransfer.files || []).filter((file) => file.type.startsWith("image/"));
+        if (!files.length) return;
+        event.preventDefault();
+        setPostStatus("Uploading image…");
+        try {
+          for (const file of files) {
+            const url = await uploadBlogImage(file);
+            insertBlogHtml(`<img src="${url}" alt="">`);
+          }
+          setPostStatus("");
+        } catch (error) {
+          setPostStatus(error.message);
+        }
+      });
+    }
+    postForm.querySelectorAll("[data-cmd]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const cmd = button.getAttribute("data-cmd");
+        if (cmd === "h1" || cmd === "h2" || cmd === "h3" || cmd === "p") formatBlogBlock(cmd);
+        else if (cmd === "bold") {
+          blogEditor().focus();
+          document.execCommand("bold");
+        } else if (cmd === "italic") {
+          blogEditor().focus();
+          document.execCommand("italic");
+        } else if (cmd === "list") {
+          blogEditor().focus();
+          document.execCommand("insertUnorderedList");
+        } else if (cmd === "numbered") {
+          blogEditor().focus();
+          document.execCommand("insertOrderedList");
+        } else if (cmd === "link") {
+          const url = window.prompt("Link URL", "https://");
+          if (!url) return;
+          blogEditor().focus();
+          document.execCommand("createLink", false, url);
+        } else if (cmd === "image") inlineFile.click();
+        else if (cmd === "gallery") galleryFile.click();
+        updateBlogSeo();
+      });
+    });
+    const format = postForm.querySelector("[data-format]");
+    if (format) {
+      format.addEventListener("change", () => {
+        if (format.value) formatBlogBlock(format.value);
+        format.value = "";
+      });
+    }
+    postForm.querySelectorAll("[data-insert-toc]").forEach((button) => {
+      button.addEventListener("click", () => {
+        insertBlogHtml('<div class="blog-toc" data-blog-toc="1" contenteditable="false"><p>Table of contents</p></div><p><br></p>');
+      });
+    });
+    const section = postForm.querySelector("[data-section-id]");
+    if (section) section.addEventListener("click", applySectionId);
+    const changeImage = postForm.querySelector("[data-change-image]");
+    if (changeImage && featureFile) changeImage.addEventListener("click", () => featureFile.click());
+    const upload = postForm.querySelector("[data-upload-image]");
+    if (upload && inlineFile) upload.addEventListener("click", () => inlineFile.click());
+    if (featureDrop && featureFile) {
+      featureDrop.addEventListener("dragover", (event) => event.preventDefault());
+      featureDrop.addEventListener("drop", (event) => {
+        event.preventDefault();
+        const file = event.dataTransfer.files && event.dataTransfer.files[0];
+        if (file) setFeaturedFile(file);
+      });
+    }
+    if (featureFile) {
+      featureFile.addEventListener("change", () => {
+        const file = featureFile.files && featureFile.files[0];
+        if (file) setFeaturedFile(file);
+        featureFile.value = "";
+      });
+    }
+    if (inlineFile) {
+      inlineFile.addEventListener("change", async () => {
+        const file = inlineFile.files && inlineFile.files[0];
+        inlineFile.value = "";
+        if (!file) return;
+        setPostStatus("Uploading image…");
+        try {
+          const url = await uploadBlogImage(file);
+          insertBlogHtml(`<img src="${url}" alt="">`);
+          setPostStatus("");
+        } catch (error) {
+          setPostStatus(error.message);
+        }
+      });
+    }
+    if (galleryFile) {
+      galleryFile.addEventListener("change", async () => {
+        const files = Array.from(galleryFile.files || []);
+        galleryFile.value = "";
+        if (!files.length) return;
+        setPostStatus("Uploading gallery…");
+        try {
+          const images = [];
+          for (const file of files) {
+            const url = await uploadBlogImage(file);
+            images.push(`<img src="${url}" alt="">`);
+          }
+          insertBlogHtml(`<div class="blog-gallery">${images.join("")}</div><p><br></p>`);
+          setPostStatus("");
+        } catch (error) {
+          setPostStatus(error.message);
+        }
+      });
+    }
+    if (fullButton && editorCard) {
+      fullButton.addEventListener("click", () => {
+        const open = editorCard.classList.toggle("is-full");
+        fullButton.textContent = open ? "Exit full screen" : "Full screen";
+      });
+    }
+    const draft = postForm.querySelector("[data-save-draft]");
+    const publish = postForm.querySelector("[data-publish]");
+    if (draft) draft.addEventListener("click", () => saveBlog("draft"));
+    if (publish) publish.addEventListener("click", () => saveBlog("published"));
+    updateBlogSeo();
+  }
+
+  async function setFeaturedFile(file) {
+    setPostStatus("Uploading featured image…");
+    try {
+      const url = await uploadBlogImage(file);
+      showFeatured(url, postForm.elements.imageAlt.value.trim());
+      setPostStatus("");
+      updateBlogSeo();
+    } catch (error) {
+      setPostStatus(error.message);
+    }
+  }
+
+  async function saveBlog(statusName) {
+    const bodyHtml = getBodyHtml();
+    const meta = postForm.elements.metaDescription.value.trim();
+    const plain = plainFromHtml(bodyHtml);
+    let title = postForm.elements.title.value.trim();
+    const missingPieces = statusName === "published" && !blogIsReadyToPublish();
+    const status = missingPieces || statusName === "draft" ? "draft" : "published";
+    if (!title) title = "Untitled draft";
+    const payload = {
+      title,
+      date: postForm.elements.date.value,
+      excerpt: meta || plain.slice(0, 180) || "Draft",
+      body: bodyHtml,
+      status,
+      image: postForm.elements.image.value,
+      imageAlt: postForm.elements.imageAlt.value.trim(),
+      metaTitle: postForm.elements.metaTitle.value.trim(),
+      metaDescription: meta,
+      keywords: postForm.elements.keywords.value.trim(),
+    };
+    setPostStatus(status === "draft" ? "Saving draft…" : "Publishing…");
+    const wasEditing = Boolean(editing);
+    try {
+      if (editing) {
+        await api(`${blogsApi}/${encodeURIComponent(editing)}`, { method: "PUT", body: JSON.stringify(payload) });
+      } else {
+        await api(blogsApi, { method: "POST", body: JSON.stringify(payload) });
+      }
+      const notice = missingPieces
+        ? "Saved in Draft because something is still missing."
+        : status === "draft"
+          ? "Draft saved."
+          : wasEditing
+            ? "Updated on the blogs page."
+            : "Published on the blogs page.";
+      sessionStorage.setItem("desk-menu", status === "draft" ? "drafts" : "blogs");
+      sessionStorage.setItem("desk-notice", notice);
+      window.location.assign("/backend");
+    } catch (error) {
+      setPostStatus(error.message);
+    }
   }
 
   function setFormatTarget(label) {
@@ -1319,6 +1673,12 @@
     postForm.elements.date.value = new Date().toISOString().slice(0, 10);
     if (formTitle) formTitle.textContent = "Add New Blog";
     setBodyHtml("");
+    showFeatured("", "");
+    const editorCard = document.querySelector("[data-editor-card]");
+    const fullButton = document.querySelector("[data-full-screen]");
+    if (editorCard) editorCard.classList.remove("is-full");
+    if (fullButton) fullButton.textContent = "Full screen";
+    updateBlogSeo();
   }
 
   function actionButton(label, className, onClick) {
@@ -1387,7 +1747,7 @@
   function fillPageForm(page) {
     if (!pageForm) return;
     pageFormTitle.textContent = page.label;
-    pagePreview.href = page.file;
+    pagePreview.href = page.id === "home" ? "/" : `/${String(page.file || "").replace(/\.html$/i, "")}`;
     pageForm.elements.title.value = page.title || "";
     setHeadingHtml(page.heading || "");
     setLeadHtml(page.lead || "");
@@ -1395,36 +1755,93 @@
     setPageStatus("");
   }
 
+  let blogPosts = [];
+  let listMode = "posts";
+
+  function blogIsReadyToPublish() {
+    if (!postForm) return false;
+    const title = postForm.elements.title.value.trim();
+    const meta = postForm.elements.metaDescription.value.trim();
+    const plain = plainFromHtml(getBodyHtml());
+    const image = postForm.elements.image.value.trim();
+    const alt = postForm.elements.imageAlt.value.trim();
+    return Boolean(title && plain && meta && (!image || alt));
+  }
+
+  function deskDate(iso) {
+    const parts = String(iso || "").split("-").map(Number);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    if (parts.length !== 3 || parts.some((part) => !part)) return iso || "-";
+    return `${months[parts[1] - 1]} ${parts[2]}, ${parts[0]}`;
+  }
+
+  function postsInSection() {
+    return blogPosts.filter((post) => (listMode === "drafts" ? post.status === "draft" : post.status !== "draft"));
+  }
+
+  function renderBlogStats(posts) {
+    const count = document.querySelector("[data-stat-posts]");
+    const latest = document.querySelector("[data-stat-latest]");
+    const month = document.querySelector("[data-stat-month]");
+    const heading = document.querySelector("[data-posts-heading]");
+    if (heading) heading.textContent = listMode === "drafts" ? "Drafts" : "Blog posts";
+    if (count) count.textContent = String(posts.length);
+    if (latest) latest.textContent = posts[0] ? deskDate(posts[0].date) : "-";
+    const now = new Date();
+    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    if (month) month.textContent = String(posts.filter((post) => String(post.date || "").startsWith(key)).length);
+  }
+
+  function visibleBlogPosts() {
+    const source = postsInSection();
+    const query = (document.querySelector("[data-blog-search]")?.value || "").trim().toLowerCase();
+    if (!query) return source;
+    return source.filter((post) => `${post.title} ${post.excerpt} ${post.metaDescription || ""}`.toLowerCase().includes(query));
+  }
+
   function renderPosts(posts) {
+    blogPosts = posts;
+    renderBlogStats(postsInSection());
+    paintPostRows(visibleBlogPosts());
+  }
+
+  function paintPostRows(posts) {
     if (!list) return;
     list.replaceChildren();
     if (!posts.length) {
       const empty = document.createElement("li");
-      empty.className = "admin-list__empty";
-      empty.textContent = "No published blogs yet.";
+      empty.className = "desk-row desk-row--empty";
+      const query = (document.querySelector("[data-blog-search]")?.value || "").trim();
+      empty.textContent = query ? "No posts match that search." : listMode === "drafts" ? "No drafts yet." : "No blogs yet.";
       list.append(empty);
       return;
     }
     posts.forEach((post) => {
       const item = document.createElement("li");
-      item.className = "admin-row";
+      item.className = "desk-row";
       const copy = document.createElement("div");
-      copy.className = "admin-row__copy";
+      copy.className = "desk-row__copy";
       const title = document.createElement("strong");
       title.textContent = post.title;
-      copy.append(title);
+      const summary = document.createElement("p");
+      summary.textContent = post.excerpt || post.metaDescription || "";
+      copy.append(title, summary);
+      const statusLabel = document.createElement("span");
+      statusLabel.className = post.status === "draft" ? "desk-status is-draft" : "desk-status";
+      statusLabel.textContent = post.status === "draft" ? "Draft" : "Published";
       const date = document.createElement("time");
-      date.className = "admin-row__date";
-      date.dateTime = post.date;
-      date.textContent = window.SiteJournal.formatDate(post.date);
+      date.dateTime = post.date || "";
+      date.textContent = deskDate(post.date);
       const actions = document.createElement("div");
-      actions.className = "admin-row__actions";
+      actions.className = "desk-row__actions";
       actions.append(
-        actionButton("Edit", "admin-action", () => startEdit(post)),
-        actionButton("View", "admin-action", () => showBlogReader(post)),
-        actionButton("Delete", "admin-action admin-action--danger", () => removePost(post))
+        actionButton("View", "desk-row__btn", () => {
+          window.location.assign(`/backend/view/${encodeURIComponent(post.slug)}`);
+        }),
+        actionButton("Edit", "desk-row__btn", () => startEdit(post)),
+        actionButton("Delete", "desk-row__btn desk-row__btn--danger", () => removePost(post))
       );
-      item.append(copy, date, actions);
+      item.append(copy, statusLabel, date, actions);
       list.append(item);
     });
   }
@@ -1436,8 +1853,50 @@
     return pages;
   }
 
+  async function refreshLeads() {
+    const empty = document.querySelector("[data-leads-empty]");
+    const list = document.querySelector("[data-leads-list]");
+    if (!empty || !list) return;
+    try {
+      const data = await api("/api/leads");
+      const leads = Array.isArray(data.leads) ? data.leads : [];
+      if (!leads.length) {
+        empty.hidden = false;
+        list.hidden = true;
+        list.replaceChildren();
+        return;
+      }
+      empty.hidden = true;
+      list.hidden = false;
+      list.replaceChildren(...leads.map((lead) => {
+        const card = document.createElement("article");
+        card.className = "desk-lead";
+        const kind = document.createElement("p");
+        kind.className = "desk-lead__kind";
+        kind.textContent = lead.kind === "newsletter" ? "Newsletter" : "Contact";
+        const title = document.createElement("h3");
+        title.textContent = lead.kind === "newsletter" ? lead.email : (lead.name || lead.email);
+        const meta = document.createElement("p");
+        meta.className = "desk-lead__meta";
+        meta.textContent = [lead.email, lead.createdAt ? String(lead.createdAt).slice(0, 10) : ""].filter(Boolean).join(" · ");
+        card.append(kind, title, meta);
+        if (lead.message) {
+          const body = document.createElement("p");
+          body.textContent = lead.message;
+          card.append(body);
+        }
+        return card;
+      }));
+    } catch (error) {
+      empty.hidden = false;
+      list.hidden = true;
+      empty.querySelector("p").textContent = error.message;
+    }
+  }
+
   async function refreshBlogs() {
-    const posts = await window.SiteJournal.loadBlogs();
+    const data = await api(blogsApi);
+    const posts = (data.posts || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
     renderPosts(posts);
     return posts;
   }
@@ -1463,6 +1922,7 @@
 
   async function showBlogReader(post) {
     if (!blogsReader) return;
+    document.body.classList.remove("is-blog-writing");
     blogsIndex.hidden = true;
     blogsEditor.hidden = true;
     blogsReader.hidden = false;
@@ -1492,6 +1952,15 @@
       }
       if (readerBody) {
         readerBody.innerHTML = html;
+        if (post.image) {
+          const figure = document.createElement("figure");
+          figure.className = "post-hero";
+          const image = document.createElement("img");
+          image.src = post.image;
+          image.alt = post.imageAlt || "";
+          figure.append(image);
+          readerBody.prepend(figure);
+        }
         keepReaderInside(readerBody);
       }
     } catch (error) {
@@ -1500,16 +1969,26 @@
   }
 
   function startEdit(post) {
+    const route = editorRoute();
+    if (!route || route.slug !== post.slug) {
+      window.location.assign(`/backend/edit/${encodeURIComponent(post.slug)}`);
+      return;
+    }
     editing = post.slug;
-    formTitle.textContent = "Edit blog";
+    if (formTitle) formTitle.textContent = "Edit blog";
     postForm.elements.title.value = post.title;
     postForm.elements.date.value = post.date;
-    postForm.elements.excerpt.value = post.excerpt;
+    postForm.elements.imageAlt.value = post.imageAlt || "";
+    postForm.elements.metaTitle.value = post.metaTitle || "";
+    postForm.elements.metaDescription.value = post.metaDescription || post.excerpt || "";
+    postForm.elements.keywords.value = post.keywords || "";
+    showFeatured(post.image || "", post.imageAlt || "");
     setPostStatus("Loading the article…");
     showBlogsEditor("edit", "")
       .then(() => loadArticleBody(post))
       .then((html) => {
         setBodyHtml(html);
+        updateBlogSeo();
         setPostStatus(html ? "" : "This blog has no article text yet.");
       })
       .catch((error) => setPostStatus(error.message));
@@ -1670,12 +2149,12 @@
     });
   }
 
-  if (logout) {
-    logout.addEventListener("click", () => {
+  document.querySelectorAll("[data-logout]").forEach((button) => {
+    button.addEventListener("click", () => {
       sessionStorage.removeItem(tokenKey);
       showGate();
     });
-  }
+  });
 
   const navOpen = document.querySelector("[data-nav-open]");
   const navClose = document.querySelector("[data-nav-close]");
@@ -1704,6 +2183,11 @@
 
   menuButtons.forEach((button) => {
     button.addEventListener("click", () => {
+      if (editorRoute()) {
+        sessionStorage.setItem("desk-menu", button.dataset.menu);
+        window.location.assign("/backend");
+        return;
+      }
       setMenu(button.dataset.menu).catch((error) => {
         if (activeMenu === "blogs") setPostStatus(error.message);
         else if (activeMenu === "account" && accountStatus) accountStatus.textContent = error.message;
@@ -1762,47 +2246,35 @@
     });
   }
 
+  const blogSearch = document.querySelector("[data-blog-search]");
+  if (blogSearch) blogSearch.addEventListener("input", () => paintPostRows(visibleBlogPosts()));
+  function leaveEditor() {
+    if (editorRoute()) {
+      window.location.assign("/backend");
+      return;
+    }
+    showBlogsIndex();
+  }
   if (addBlog) {
     addBlog.addEventListener("click", () => {
-      showBlogsEditor("new").catch((error) => setPostStatus(error.message));
+      window.location.assign("/backend/new");
     });
   }
-  if (backBlogs) backBlogs.addEventListener("click", () => showBlogsIndex());
+  if (backBlogs) backBlogs.addEventListener("click", leaveEditor);
   const backReader = document.querySelector("[data-back-reader]");
-  if (backReader) backReader.addEventListener("click", () => showBlogsIndex());
-  if (cancel) cancel.addEventListener("click", () => showBlogsIndex());
+  if (backReader) backReader.addEventListener("click", leaveEditor);
+  if (cancel) cancel.addEventListener("click", leaveEditor);
 
   if (postForm) {
-    postForm.addEventListener("submit", async (event) => {
+    postForm.addEventListener("submit", (event) => {
       event.preventDefault();
-      const bodyHtml = getBodyHtml();
-      if (!plainFromHtml(bodyHtml)) {
-        setPostStatus("Write the blog body before publishing.");
-        return;
-      }
-      const payload = {
-        title: postForm.elements.title.value,
-        date: postForm.elements.date.value,
-        excerpt: postForm.elements.excerpt.value,
-        body: bodyHtml,
-      };
-      setPostStatus("Saving…");
-      const wasEditing = Boolean(editing);
-      try {
-        if (editing) {
-          await api(`${blogsApi}/${encodeURIComponent(editing)}`, { method: "PUT", body: JSON.stringify(payload) });
-        } else {
-          await api(blogsApi, { method: "POST", body: JSON.stringify(payload) });
-        }
-        await refreshBlogs();
-        showBlogsIndex(wasEditing ? "Updated on the blogs page." : "Published on the blogs page.");
-      } catch (error) {
-        setPostStatus(error.message);
-      }
+      saveBlog("published");
     });
   }
 
   if (token()) {
-    showApp().catch(() => showGate());
+    api("/api/session")
+      .then(() => showApp())
+      .catch(() => showGate());
   }
 })();

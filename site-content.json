@@ -199,12 +199,12 @@
         {
           "title": "2026 Copyright Edition",
           "body": "Official and authentic.",
-          "href": "/book"
+          "href": "/books"
         },
         {
           "title": "1 Defining Volume",
           "body": "One complete work.",
-          "href": "/book"
+          "href": "/books"
         }
       ]
     },
@@ -245,7 +245,7 @@
           "title": "Fragmented Truth",
           "body": "Modern life often separates faith, civic life, and personal purpose. Without a coherent constitutional view of God and humanity, culture drifts from first principles.",
           "link": "Explore the challenge",
-          "href": "/book"
+          "href": "/books"
         },
         {
           "kicker": "The Vision",
@@ -437,11 +437,13 @@
       "author": "Mark H Steffen",
       "status": "In print",
       "summary": "Heaven, America, and the purpose of life, held in one constitutional and theological argument across fourteen chapters.",
-      "href": "/book",
+      "href": "/books",
       "cta": "Inside the book",
       "buy": "https://a.co/d/0iWIUDML",
       "buyLabel": "Buy on Amazon",
-      "cover": "assets/constitution-standing.webp?v=4",
+      "cover": "assets/constitution-standing-book.webp",
+      "coverWidth": 605,
+      "coverHeight": 946,
       "featured": true
     },
     {
@@ -457,7 +459,9 @@
       "cta": "Request a copy",
       "buy": "https://www.amazon.com/Guidebook-Living-Dying-Mark-Steffen/dp/B0HT4QXYPT/ref=tmm_hrd_swatch_0",
       "buyLabel": "Buy on Amazon",
-      "cover": "assets/guidebook-standing.webp?v=4",
+      "cover": "assets/guidebook-standing-book.webp",
+      "coverWidth": 605,
+      "coverHeight": 946,
       "featured": false
     }
   ],
@@ -574,7 +578,7 @@
   "author": {
     "bio": [
       "Mark H Steffen writes at the meeting point of Scripture, constitutional language, and the practical question of purpose. The Constitution of God is his public argument: fourteen chapters that refuse to keep faith and citizenship in separate rooms.",
-      "He addresses readers who want more than devotion alone and more than politics alone — people who sense that Heaven's order and America's founding ideals were meant to be read together.",
+      "He addresses readers who want more than devotion alone and more than politics alone, people who sense that Heaven's order and America's founding ideals were meant to be read together.",
       "Speaking invitations, signed sets, and study-group orders are arranged through the contact page. The book itself is available on Amazon."
     ],
     "photo": "assets/mark-steffen.webp",
@@ -594,7 +598,7 @@
       },
       "secondaryCta": {
         "label": "Inside the book",
-        "href": "/book"
+        "href": "/books"
       }
     },
     "ctaNote": "For media, speaking, or a signed set, write through the contact form.",
@@ -630,7 +634,7 @@
   },
   "bookPage": {
     "heading": "The Constitution of God",
-    "lead": "Heaven, America, and the purpose of life — held in one constitutional and theological argument across fourteen chapters.",
+    "lead": "Heaven, America, and the purpose of life, held in one constitutional and theological argument across fourteen chapters.",
     "editionHeading": "Buy the book.",
     "editionPoints": [
       "One constitutional and theological arc",

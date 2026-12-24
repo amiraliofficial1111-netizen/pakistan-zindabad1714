@@ -5,7 +5,8 @@
     .pop()
     .replace(/\.html$/i, "") || "index";
   const pageFile = `${stem}.html`;
-  const bust = "7";
+  const bust = "11";
+  let publishedBlogCount = 0;
 
   function escapeText(value) {
     return String(value)
@@ -125,13 +126,45 @@
     });
   }
 
+  function navHref(item) {
+    return String((item && item.href) || "")
+      .split("#")[0]
+      .split("?")[0]
+      .replace(/\/+$/, "");
+  }
+
+  function withBlogsNav(nav) {
+    const items = Array.isArray(nav) ? nav.filter((item) => item && item.label && item.href) : [];
+    const hasBlogs = items.some((item) => navHref(item) === "/blogs" || item.label === "Blogs");
+    if (hasBlogs) return items;
+    const blogsItem = { label: "Blogs", href: "/blogs" };
+    const journalIndex = items.findIndex((item) => navHref(item) === "/journal");
+    if (journalIndex >= 0) items.splice(journalIndex + 1, 0, blogsItem);
+    else items.push(blogsItem);
+    return items;
+  }
+
   function applyHeaderNav(site) {
-    const nav = getPath(site, "global.header.nav");
-    if (!Array.isArray(nav) || !nav.length) return;
+    const source = getPath(site, "global.header.nav");
     const navRoot = document.getElementById("navLinks");
     if (!navRoot) return;
+    if (!Array.isArray(source) || !source.length) {
+      if (!navRoot.querySelector('a[href="/blogs"], a[href="/blogs/"]')) {
+        const blogsLink = document.createElement("a");
+        blogsLink.href = "/blogs";
+        blogsLink.textContent = "Blogs";
+        if (pageFile === "blogs.html") blogsLink.className = "active";
+        const journalLink = navRoot.querySelector('a[href="/journal"]');
+        if (journalLink) journalLink.after(blogsLink);
+        else navRoot.append(blogsLink);
+      }
+      return;
+    }
+    const nav = withBlogsNav(source);
+    if (!nav.length) return;
     const cta = navRoot.querySelector(".nav-request");
     const current = pageFile;
+    const blogArticle = current === "article-divine-blueprint.html" || current === "article-garden-of-eden.html" || current === "article-heaven-on-earth.html";
     const links = nav
       .map((item) => {
         if (!item || !item.label || !item.href) return "";
@@ -142,7 +175,7 @@
           .split("/")
           .pop()
           .replace(/\.html$/i, "") || "index";
-        const active = `${hrefStem}.html` === current;
+        const active = `${hrefStem}.html` === current || (hrefStem === "blogs" && (current === "blogs.html" || blogArticle));
         return `<a href="${escapeText(item.href)}"${active ? ' class="active"' : ""}>${escapeText(item.label)}</a>`;
       })
       .join("");
@@ -405,6 +438,22 @@
     });
   }
 
+  function applyFooterBlogs() {
+    document.querySelectorAll(".footer-pro-list").forEach((list) => {
+      if (list.querySelector('a[href="/blogs"], a[href="/blogs/"]')) return;
+      const journal = list.querySelector('a[href="/journal"], a[href="/journal/"]');
+      if (!journal || !journal.parentElement) return;
+      const item = journal.parentElement.cloneNode(true);
+      const link = item.querySelector("a");
+      if (!link) return;
+      link.setAttribute("href", "/blogs");
+      const label = link.querySelector("span");
+      if (label) label.textContent = "Blogs";
+      else link.textContent = "Blogs";
+      journal.parentElement.after(item);
+    });
+  }
+
   function applyFooterChrome(site) {
     const copyright = getPath(site, "global.footer.copyright");
     document.querySelectorAll("[data-cms='global.footer.copyright']").forEach((node) => {
@@ -439,6 +488,7 @@
     applyTheme(site.theme);
     applyHeaderNav(site);
     applyCmsBindings(site);
+    applyFooterBlogs();
     applyFooterMarks(site);
     applyFooterChrome(site);
     applySiteIdentity(site);
@@ -458,9 +508,31 @@
     document.dispatchEvent(new CustomEvent("sitecontent:ready", { detail: site }));
   }
 
+  function loadJson(primary, fallback) {
+    return fetch(primary)
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .catch(() => fetch(fallback).then((response) => (response.ok ? response.json() : null)).catch(() => null));
+  }
+
+  function publishedPosts(data) {
+    const posts = (data && data.posts) || [];
+    return posts.filter((post) => post && post.status !== "draft");
+  }
+
   Promise.all([
-    fetch(`site-content.json?v=${bust}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
-    fetch(`pages.json?v=${bust}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
+    loadJson("/api/site", `site-content.json?v=${bust}`).then((data) => (data && data.site ? data.site : data)),
+    loadJson("/api/pages", `pages.json?v=${bust}`).then((data) => (data && data.pages ? data : data)),
+    loadJson("/api/blogs", `blogs.json?v=${Date.now()}`).then((data) => {
+      const posts = publishedPosts(data);
+      if (posts.length) {
+        publishedBlogCount = posts.length;
+        return publishedBlogCount;
+      }
+      return loadJson(`blogs.json?v=${Date.now()}`, `blogs.json?v=${Date.now()}`).then((fileData) => {
+        publishedBlogCount = publishedPosts(fileData).length;
+        return publishedBlogCount;
+      });
+    }),
   ]).then(([site, pages]) => {
     applyPageSeo(pages);
     applySite(site);

@@ -221,16 +221,67 @@ if (document.readyState === "loading") {
 
 const newsletterForm = document.getElementById("newsletterForm");
 const contactForm = document.getElementById("contactForm");
+
+function formStatusNode(form) {
+  let node = form.querySelector("[data-form-status]");
+  if (!node) {
+    node = document.createElement("p");
+    node.dataset.formStatus = "";
+    node.setAttribute("role", "status");
+    form.append(node);
+  }
+  return node;
+}
+
+async function sendLead(payload) {
+  const response = await fetch("/api/leads", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "That note could not be sent.");
+  return data;
+}
+
 if (newsletterForm) {
-  newsletterForm.addEventListener("submit", (event) => {
+  newsletterForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    alert("Thank you. Connect this form to your email provider or backend when you are ready.");
+    const status = formStatusNode(newsletterForm);
+    const email = String(newsletterForm.email && newsletterForm.email.value || "").trim();
+    if (!email) {
+      status.textContent = "Enter a valid email address.";
+      return;
+    }
+    status.textContent = "Sending…";
+    try {
+      await sendLead({ kind: "newsletter", email });
+      newsletterForm.reset();
+      status.textContent = "Thank you. You are on the list for release notes.";
+    } catch (error) {
+      status.textContent = error.message;
+    }
   });
 }
 if (contactForm) {
-  contactForm.addEventListener("submit", (event) => {
+  contactForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    alert("Thank you. Connect this form to your email provider or backend when you are ready.");
+    const status = formStatusNode(contactForm);
+    const name = String(contactForm.name && contactForm.name.value || "").trim();
+    const email = String(contactForm.email && contactForm.email.value || "").trim();
+    const message = String(contactForm.message && contactForm.message.value || "").trim();
+    if (!name || !email || !message) {
+      status.textContent = "Enter your name, email, and message.";
+      return;
+    }
+    status.textContent = "Sending…";
+    try {
+      await sendLead({ kind: "contact", name, email, message });
+      contactForm.reset();
+      status.textContent = "Thank you. Your note is with the author desk.";
+    } catch (error) {
+      status.textContent = error.message;
+    }
   });
 }
 
@@ -480,11 +531,17 @@ if (contactForm) {
     canonical.rel = "canonical";
     document.head.appendChild(canonical);
   }
-  canonical.href = pageUrl.href;
+  const canonicalHref = canonical.getAttribute("href") || "";
+  if (!/^https:\/\//i.test(canonicalHref)) {
+    canonical.href = pageUrl.href;
+  }
 
   const ogUrl = document.querySelector('meta[property="og:url"]');
   if (ogUrl) {
-    ogUrl.setAttribute("content", pageUrl.href);
+    const ogHref = ogUrl.getAttribute("content") || "";
+    if (!/^https:\/\//i.test(ogHref)) {
+      ogUrl.setAttribute("content", pageUrl.href);
+    }
   }
 
   document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach((node) => {
@@ -575,7 +632,7 @@ if (contactForm) {
         "The site names three commitments with the book: absolute faith, absolute love, and absolute obedience.",
       ],
       links: [
-        ["/book", "Book overview"],
+        ["/books", "Book overview"],
         ["/chapters", "All 14 chapters"],
       ],
       chips: ["Where should I start?", "What is chapter 6?", "Who is it for?"],
@@ -648,7 +705,7 @@ if (contactForm) {
       keywords: ["group", "small group", "class", "syllabus", "fourteen weeks", "how do groups", "discussion", "teach"],
       paragraphs: [
         "Use the three paths already published: chapters 1–5, 6–10, and 11–14. A short course can give one meeting to each path. A full reading is one chapter a week.",
-        "The group essay suggests four questions for every meeting: the claim about God, the claim about human beings, the claim about a people, and which commitment — faith, love, or obedience — the chapter weighs.",
+        "The group essay suggests four questions for every meeting: the claim about God, the claim about human beings, the claim about a people, and which commitment, faith, love, or obedience, the chapter weighs.",
       ],
       links: [
         ["/article-reading-groups", "How to read with a group"],
@@ -726,7 +783,7 @@ if (contactForm) {
       paragraphs: [
         "I’m the reading guide on this website. I answer from these public pages: the book, the chapters, the quiz, the reviews, and the journal. I am not Mark H Steffen, and I don’t describe manuscript pages that are not published here.",
       ],
-      links: [["/book", "Start with the book"]],
+      links: [["/books", "Start with the book"]],
       chips: ["What is the book about?", "Where should I start?"],
     },
   ];
@@ -1041,7 +1098,7 @@ if (contactForm) {
           "I can answer from this site: the book’s argument, any chapter by number, the quiz, the reviews, the journal, the author, and how to get in touch.",
         ],
         links: [
-          ["/book", "Book overview"],
+          ["/books", "Book overview"],
           ["/contact", "Contact"],
         ],
         chips: welcome.chips,

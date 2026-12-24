@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local site server. Static pages, plus an authenticated desk for the journal and site files."""
 
+import base64
 import gzip
 import io
 import json
@@ -18,11 +19,33 @@ JOURNAL = os.path.join(ROOT, "journal.json")
 PAGES = os.path.join(ROOT, "pages.json")
 SITE_CONTENT = os.path.join(ROOT, "site-content.json")
 CREDENTIALS = os.path.join(ROOT, "credentials.json")
+LEADS = os.path.join(ROOT, "leads.json")
 RSS = os.path.join(ROOT, "rss.xml")
 SITE = "https://constitution-of-god.vercel.app/"
 DEFAULT_EMAIL = os.environ.get("ADMIN_EMAIL", "mark@constitution-of-god.com").strip().lower()
 DEFAULT_PASSWORD = os.environ.get("ADMIN_PASSWORD", "mark-desk")
-TOKENS = set()
+TOKEN_FILE = os.path.join(ROOT, ".desk-tokens")
+
+
+def load_tokens():
+    try:
+        with open(TOKEN_FILE, encoding="utf-8") as handle:
+            saved = json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return set()
+    if not isinstance(saved, list):
+        return set()
+    return {str(item) for item in saved if item}
+
+
+def save_tokens():
+    temporary = TOKEN_FILE + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(sorted(TOKENS), handle)
+    os.replace(temporary, TOKEN_FILE)
+
+
+TOKENS = load_tokens()
 MAX_BODY = 200_000
 MAX_FILE = 1_600_000
 GZIP_CACHE = {}
@@ -33,7 +56,7 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PAGE_ID_RE = re.compile(r"^[a-z]+$")
 FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 EDITABLE_EXT = {".html", ".css", ".js", ".json", ".xml", ".txt", ".svg"}
-BLOCKED_FILES = {"serve.py", "credentials.json"}
+BLOCKED_FILES = {"serve.py", "credentials.json", "leads.json"}
 GROUP_ORDER = ("pages", "articles", "scripts", "data", "other")
 
 
@@ -73,6 +96,7 @@ def credentials_match(email, password):
 def issue_token():
     token = secrets.token_urlsafe(32)
     TOKENS.add(token)
+    save_tokens()
     return token
 
 
@@ -92,6 +116,49 @@ def save_posts(posts):
         json.dump(payload, handle, ensure_ascii=False, indent=2)
         handle.write("\n")
     os.replace(temporary, BLOGS)
+
+
+def load_leads():
+    try:
+        with open(LEADS, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return []
+    leads = data.get("leads") if isinstance(data, dict) else data
+    return leads if isinstance(leads, list) else []
+
+
+def save_leads(leads):
+    payload = {"leads": leads[:500]}
+    temporary = LEADS + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    os.replace(temporary, LEADS)
+
+
+def clean_lead(fields):
+    kind = str(fields.get("kind") or "contact").strip().lower()
+    if kind not in ("contact", "newsletter"):
+        raise ValueError("That form is not available.")
+    email = str(fields.get("email") or "").strip().lower()
+    name = str(fields.get("name") or "").strip()
+    message = str(fields.get("message") or "").strip()
+    if not EMAIL_RE.match(email) or len(email) > 180:
+        raise ValueError("Enter a valid email address.")
+    if kind == "contact":
+        if not name or len(name) > 120:
+            raise ValueError("Enter your name.")
+        if not message or len(message) > 4000:
+            raise ValueError("Write a short message.")
+    return {
+        "id": secrets.token_hex(8),
+        "kind": kind,
+        "name": name if kind == "contact" else "",
+        "email": email,
+        "message": message if kind == "contact" else "",
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 def load_journal_posts():
@@ -279,7 +346,7 @@ def write_rss(posts=None):
     items = []
     for post in ordered:
         published = datetime.strptime(post["date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        href = post.get("href") or f"post.html?slug={post['slug']}"
+        href = post.get("href") or f"/post?slug={post['slug']}"
         link = SITE + href
         items.append(
             "    <item>\n"
@@ -294,8 +361,8 @@ def write_rss(posts=None):
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0">\n'
         "  <channel>\n"
-        "    <title>The Constitution of God — Journal</title>\n"
-        f"    <link>{SITE}journal.html</link>\n"
+        "    <title>The Constitution of God Journal</title>\n"
+        f"    <link>{SITE}journal</link>\n"
         "    <description>Essays from Mark H Steffen on The Constitution of God.</description>\n"
         "    <language>en-us</language>\n"
         f"    <lastBuildDate>{format_datetime(built)}</lastBuildDate>\n"
@@ -331,19 +398,59 @@ def clean_post(fields, existing=None):
     body = str(fields.get("body", "")).replace("\r\n", "\n").strip()
     plain = re.sub(r"<[^>]+>", " ", body)
     plain = re.sub(r"\s+", " ", plain).strip()
-    if not title or len(title) > 180:
-        raise ValueError("Give the note a title of 180 characters or fewer.")
-    if not excerpt or len(excerpt) > 500:
-        raise ValueError("Give the note a short summary of 500 characters or fewer.")
+    status = str(fields.get("status", "published")).strip().lower()
+    if status not in {"draft", "published"}:
+        status = "published"
+    if not title or len(title) > 2000:
+        raise ValueError("Give the note a title.")
+    if not date:
+        date = datetime.now(timezone.utc).date().isoformat()
     if not DATE_RE.match(date):
         raise ValueError("Use a real date.")
     datetime.strptime(date, "%Y-%m-%d")
+    if len(excerpt) > 500:
+        raise ValueError("Give the note a short summary of 500 characters or fewer.")
+    if status != "draft" and not excerpt:
+        excerpt = plain[:180]
+    if status != "draft" and not excerpt:
+        raise ValueError("Give the note a short summary of 500 characters or fewer.")
+    if status == "draft" and not excerpt:
+        excerpt = plain[:180] or "Draft"
     if len(body) > 100000:
         raise ValueError("The essay is too long for this desk.")
     href = existing.get("href", "") if existing else ""
-    if not plain and not href:
+    if status != "draft" and not plain and not href:
         raise ValueError("Write the essay before publishing.")
-    return {"title": title, "excerpt": excerpt, "date": date, "body": body, "href": href}
+    return {"title": title, "excerpt": excerpt, "date": date, "body": body, "href": href, "status": status}
+
+
+def clean_blog_extra(fields):
+    image = str(fields.get("image") or "").strip()
+    if image.startswith("/"):
+        image = image[1:]
+    if image and not re.match(r"^assets/blog/[A-Za-z0-9][A-Za-z0-9._-]*$", image):
+        raise ValueError("Use an uploaded featured image.")
+    alt = str(fields.get("imageAlt") or "").strip()
+    meta_title = str(fields.get("metaTitle") or "").strip()
+    meta = str(fields.get("metaDescription") or "").strip()
+    keywords = str(fields.get("keywords") or "").strip()
+    status = str(fields.get("status") or "published").strip().lower()
+    if status not in {"draft", "published"}:
+        status = "published"
+    if len(alt) > 2000 or len(meta_title) > 2000 or len(meta) > 5000 or len(keywords) > 2000:
+        raise ValueError("One of the blog fields is too long to save.")
+    if status == "published" and image and not alt:
+        raise ValueError("Add image alt text before publishing.")
+    if status == "published" and not meta:
+        raise ValueError("Add a meta description before publishing.")
+    return {
+        "image": image,
+        "imageAlt": alt,
+        "metaTitle": meta_title,
+        "metaDescription": meta,
+        "keywords": keywords,
+        "status": status,
+    }
 
 
 def file_group(name):
@@ -479,9 +586,19 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if self.is_private_path(path):
             self.send_error(404)
             return
-        if path in ("/backend", "/backend/"):
+        if path in ("/books.html", "/books/", "/book", "/book/", "/book.html"):
+            self.send_response(301)
+            self.send_header("Location", "/books")
+            self.end_headers()
+            return
+        if path in ("/backend", "/backend/", "/backend/new", "/backend/new/") or re.match(r"^/backend/(?:edit|view)/[a-z0-9]+(?:-[a-z0-9]+)*$", path):
             self.path = "/admin.html"
             return super().do_GET()
+        if path == "/api/session":
+            if not self.authorized():
+                return
+            self.respond(200, {"ok": True})
+            return
         if path == "/api/blogs":
             try:
                 self.respond(200, {"posts": load_posts()})
@@ -494,8 +611,16 @@ class SiteHandler(SimpleHTTPRequestHandler):
             except (OSError, ValueError) as error:
                 self.respond(500, {"error": str(error)})
             return
-        if path in ("/credentials.json", "/api/credentials"):
+        if path in ("/credentials.json", "/api/credentials", "/leads.json"):
             self.send_error(404)
+            return
+        if path == "/api/leads":
+            if not self.authorized():
+                return
+            try:
+                self.respond(200, {"leads": load_leads()})
+            except (OSError, ValueError) as error:
+                self.respond(500, {"error": str(error)})
             return
         if path == "/api/site":
             try:
@@ -504,8 +629,6 @@ class SiteHandler(SimpleHTTPRequestHandler):
                 self.respond(500, {"error": str(error)})
             return
         if path == "/api/pages":
-            if not self.authorized():
-                return
             try:
                 self.respond(200, {"pages": load_pages()})
             except (OSError, ValueError) as error:
@@ -567,6 +690,14 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if not self.authorized():
                 return
             self.update_credentials()
+            return
+        if path == "/api/blogs/image":
+            if not self.authorized():
+                return
+            self.upload_blog_image()
+            return
+        if path == "/api/leads":
+            self.create_lead()
             return
         if path == "/api/blogs":
             if not self.authorized():
@@ -773,7 +904,9 @@ class SiteHandler(SimpleHTTPRequestHandler):
     def create_collection_post(self, collection):
         try:
             load, save = self.collection_loaders(collection)
-            fields = clean_post(self.read_json())
+            raw = self.read_json()
+            self._blog_fields = raw
+            fields = clean_post(raw)
             posts = load()
             post = {
                 "slug": unique_slug(fields["title"], posts),
@@ -783,6 +916,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
                 "href": "",
                 "body": fields["body"],
             }
+            if collection == "blogs":
+                post.update(clean_blog_extra(self._blog_fields))
             posts.append(post)
             save(posts)
         except ValueError as error:
@@ -801,7 +936,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if index is None:
                 self.respond(404, {"error": "That post is no longer published."})
                 return
-            fields = clean_post(self.read_json(), posts[index])
+            raw = self.read_json()
+            fields = clean_post(raw, posts[index])
             posts[index].update(
                 {
                     "title": fields["title"],
@@ -810,6 +946,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
                     "body": fields["body"],
                 }
             )
+            if collection == "blogs":
+                posts[index].update(clean_blog_extra(raw))
             save(posts)
         except ValueError as error:
             self.respond(400, {"error": str(error)})
@@ -875,6 +1013,52 @@ class SiteHandler(SimpleHTTPRequestHandler):
             self.respond(500, {"error": str(error)})
             return
         self.respond(200, {"page": pages[index]})
+
+    def upload_blog_image(self):
+        try:
+            fields = self.read_json(8_000_000)
+            mime = str(fields.get("type") or "").lower()
+            data = str(fields.get("data") or "")
+            if "," in data and data.strip().lower().startswith("data:"):
+                data = data.split(",", 1)[1]
+            extensions = {
+                "image/jpeg": ".jpg",
+                "image/png": ".png",
+                "image/gif": ".gif",
+                "image/webp": ".webp",
+            }
+            extension = extensions.get(mime)
+            if not extension:
+                raise ValueError("Use a JPG, PNG, GIF, or WebP image.")
+            binary = base64.b64decode(data, validate=True)
+            if not binary or len(binary) > 5_000_000:
+                raise ValueError("Images must be 5MB or smaller.")
+            folder = os.path.join(ROOT, "assets", "blog")
+            os.makedirs(folder, exist_ok=True)
+            filename = secrets.token_hex(8) + extension
+            with open(os.path.join(folder, filename), "wb") as handle:
+                handle.write(binary)
+        except ValueError as error:
+            self.respond(400, {"error": str(error)})
+            return
+        except OSError as error:
+            self.respond(500, {"error": str(error)})
+            return
+        self.respond(201, {"url": f"assets/blog/{filename}"})
+
+    def create_lead(self):
+        try:
+            lead = clean_lead(self.read_json())
+            leads = load_leads()
+            leads.insert(0, lead)
+            save_leads(leads)
+        except ValueError as error:
+            self.respond(400, {"error": str(error)})
+            return
+        except OSError as error:
+            self.respond(500, {"error": str(error)})
+            return
+        self.respond(201, {"ok": True})
 
     def read_json(self, max_body=MAX_BODY):
         length = int(self.headers.get("Content-Length") or 0)

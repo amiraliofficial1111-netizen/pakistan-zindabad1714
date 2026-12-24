@@ -85,7 +85,7 @@
       links: [
         ["/chapters", "Open the chapter list", true],
         ["/article-divine-order", "Read the foundations essay", false],
-        ["/book", "Book overview", false],
+        ["/books", "Book overview", false],
       ],
     },
     restoration: {
@@ -124,7 +124,7 @@
       kicker: "The book you should read",
       title: "The Constitution of God",
       path: "Read the full arc",
-      why: "Your answers point to the whole volume. One manuscript, fourteen chapters, in order. The three paths on this site — foundations, restoration, and nation — are doors, not separate books. For you, the right door is chapter 1, and the right finish is chapter 14.",
+      why: "Your answers point to the whole volume. One manuscript, fourteen chapters, in order. The three paths on this site, foundations, restoration, and nation, are doors, not separate books. For you, the right door is chapter 1, and the right finish is chapter 14.",
       plan: [
         "Begin with chapter 1 and keep the author’s pace: one constitutional claim at a time.",
         "Mark the turns at chapter 6 and chapter 11 so a group, or a later you, can find the hinges.",

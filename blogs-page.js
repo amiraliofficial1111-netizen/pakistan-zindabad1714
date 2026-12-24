@@ -4,10 +4,9 @@
   if (!grid || !window.SiteJournal) return;
 
   const perPage = 6;
-  const pageCount = 5;
   let cards = [];
-  let pages = pageCount;
-  let emptyNote = null;
+  let pages = 1;
+  let emptyNote = document.querySelector("[data-blog-empty]");
 
   const pageFromLocation = () => {
     const value = Number(new URLSearchParams(window.location.search).get("page"));
@@ -15,7 +14,7 @@
     return Math.min(value, pages);
   };
 
-  const hrefFor = (page) => (page <= 1 ? "blogs.html" : "blogs.html?page=" + page);
+  const hrefFor = (page) => (page <= 1 ? "/blogs" : "/blogs?page=" + page);
 
   const control = (label, page, disabled) => {
     if (disabled) {
@@ -50,7 +49,7 @@
       );
     }
 
-    pager.hidden = false;
+    pager.hidden = pages < 1 || !cards.length;
     pager.innerHTML =
       control("Previous", page - 1, page === 1) +
       numbers.join("") +
@@ -62,7 +61,7 @@
     render(next);
     if (!updateHistory) return;
     const url = hrefFor(next);
-    if (window.location.pathname.endsWith("blogs.html") || window.location.pathname.endsWith("/")) {
+    if (window.location.pathname.endsWith("/blogs") || window.location.pathname.endsWith("/")) {
       history.pushState({ blogPage: next }, "", url);
     }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -85,9 +84,9 @@
 
   window.SiteJournal.loadBlogs()
     .then((posts) => {
-      grid.replaceChildren(...posts.map(window.SiteJournal.card));
-      cards = [...grid.querySelectorAll(":scope > .journal-card")];
-      pages = Math.max(pageCount, Math.ceil(cards.length / perPage));
+      grid.replaceChildren(...posts.map(window.SiteJournal.blogCard));
+      cards = [...grid.querySelectorAll(":scope > .blog-tile")];
+      pages = Math.max(1, Math.ceil(cards.length / perPage));
       show(pageFromLocation(), false);
     })
     .catch(() => {

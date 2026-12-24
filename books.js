@@ -1,10 +1,10 @@
 /* Add a published book by copying an object into BOOKS.
    Put the cover file in assets/, then set cover to that path.
    status: "In print" or "Forthcoming"
-   href: a detail page, or "contact.html" when the book has no page yet.
+   href: a detail page, or "/contact" when the book has no page yet.
    buy: a retailer URL. When set, the shelf shows a purchase button.
    featured: true opens that book first. Leave it on one volume.
-   Order in this list is the order on the shelf.
+   Order in this list is the order of the rotating featured books.
 
    {
      id: "short-unique-id",
@@ -15,7 +15,7 @@
      author: "Mark H Steffen",
      status: "Forthcoming",
      summary: "One or two sentences a reader can use.",
-     href: "contact.html",
+     href: "/contact",
      cta: "Request a copy",
      cover: "assets/new-book-standing.webp",
      featured: false
@@ -32,11 +32,13 @@ const BOOKS_FALLBACK = [
     status: "In print",
     summary:
       "Heaven, America, and the purpose of life, held in one constitutional and theological argument across fourteen chapters.",
-    href: "book.html",
+    href: "/books",
     cta: "Inside the book",
     buy: "https://a.co/d/0iWIUDML",
     buyLabel: "Buy on Amazon",
-    cover: "assets/constitution-standing.webp?v=4",
+    cover: "assets/constitution-standing-book.webp",
+    coverWidth: 605,
+    coverHeight: 946,
     featured: true
   },
   {
@@ -49,9 +51,13 @@ const BOOKS_FALLBACK = [
     status: "In print",
     summary:
       "A companion on how to live and how to meet death, written to be read with The Constitution of God.",
-    href: "contact.html",
+    href: "/contact",
     cta: "Request a copy",
-    cover: "assets/guidebook-standing.webp?v=4",
+    buy: "https://www.amazon.com/Guidebook-Living-Dying-Mark-Steffen/dp/B0HT4QXYPT/ref=tmm_hrd_swatch_0",
+    buyLabel: "Buy on Amazon",
+    cover: "assets/guidebook-standing-book.webp",
+    coverWidth: 605,
+    coverHeight: 946,
     featured: false
   }
 ];
@@ -93,10 +99,15 @@ function paintBookCatalog(source) {
 
   paintBookCatalog(BOOKS_FALLBACK);
 
-  fetch(`site-content.json?v=${Date.now()}`)
-    .then((response) => (response.ok ? response.json() : null))
-    .then((site) => fromSite(site))
-    .catch(() => {});
+  fetch("/api/site")
+    .then((response) => (response.ok ? response.json() : Promise.reject()))
+    .then((data) => fromSite(data && data.site ? data.site : data))
+    .catch(() =>
+      fetch(`site-content.json?v=${Date.now()}`)
+        .then((response) => (response.ok ? response.json() : null))
+        .then((site) => fromSite(site))
+        .catch(() => {})
+    );
 
   if (window.SiteContent && Array.isArray(window.SiteContent.books)) {
     fromSite(window.SiteContent);
@@ -136,6 +147,10 @@ function catalogLead(books) {
 }
 
 function renderCatalog(mount, books) {
+  if (mount._booksRotate) {
+    window.clearInterval(mount._booksRotate);
+    mount._booksRotate = 0;
+  }
   mount.replaceChildren();
   if (!books.length) {
     const empty = document.createElement("p");
@@ -154,9 +169,8 @@ function renderCatalog(mount, books) {
   const stage = document.createElement("div");
   stage.className = "books-stage";
   stage.id = mount.id ? `${mount.id}-stage` : "books-stage";
-
-  const shelf = document.createElement("div");
-  shelf.className = "books-shelf-wrap";
+  stage.setAttribute("aria-live", "polite");
+  stage.setAttribute("aria-atomic", "true");
 
   mount.append(stage);
   if (statuses.length > 1) {
@@ -168,9 +182,6 @@ function renderCatalog(mount, books) {
       }
       paint();
     }));
-  }
-  if (books.length > 1) {
-    mount.append(shelf);
   }
 
   function visibleBooks() {
@@ -187,13 +198,38 @@ function renderCatalog(mount, books) {
     if (!reduceMotion) {
       requestAnimationFrame(() => stage.classList.add("is-in"));
     }
-    shelf.replaceChildren(buildShelf(visibleBooks(), selected.id, (id) => {
-      selectedId = id;
-      paint();
-    }));
+  }
+
+  function showNext() {
+    const visible = visibleBooks();
+    if (visible.length < 2) return;
+    const index = visible.findIndex((book) => book.id === selectedId);
+    const next = visible[(index + 1) % visible.length];
+    selectedId = next.id;
+    paint();
   }
 
   paint();
+
+  if (books.length > 1) {
+    let paused = false;
+    const pause = () => {
+      paused = true;
+    };
+    const resume = () => {
+      paused = false;
+    };
+    stage.addEventListener("mouseenter", pause);
+    stage.addEventListener("mouseleave", resume);
+    stage.addEventListener("focusin", pause);
+    stage.addEventListener("focusout", (event) => {
+      if (!stage.contains(event.relatedTarget)) resume();
+    });
+    mount._booksRotate = window.setInterval(() => {
+      if (paused || document.hidden) return;
+      showNext();
+    }, 5500);
+  }
 }
 
 function buildFilters(statuses, onChange) {
@@ -222,7 +258,7 @@ function buildFilters(statuses, onChange) {
 function buildStage(book) {
   const artLink = document.createElement("a");
   artLink.className = "books-stage__art";
-  artLink.href = book.href || "contact.html";
+  artLink.href = book.href || "/contact";
   const image = document.createElement("img");
   image.src = book.cover;
   image.alt = `${book.title}, cover`;
@@ -265,51 +301,15 @@ function buildStage(book) {
     actions.append(actionLink(book.buy, book.buyLabel || "Buy the book", "btn btn-primary"));
   }
   const detailClass = book.buy ? "btn btn-secondary" : "btn btn-primary";
-  actions.append(actionLink(book.href || "contact.html", book.cta || "Request a copy", detailClass));
-  if (!book.buy && (book.href || "contact.html") !== "contact.html") {
-    actions.append(actionLink("contact.html", "Request a copy", "btn btn-secondary"));
+  actions.append(actionLink(book.href || "/contact", book.cta || "Request a copy", detailClass));
+  if (!book.buy && (book.href || "/contact") !== "/contact") {
+    actions.append(actionLink("/contact", "Request a copy", "btn btn-secondary"));
   }
   copy.append(actions);
 
   const fragment = document.createDocumentFragment();
   fragment.append(artLink, copy);
   return fragment;
-}
-
-function buildShelf(books, selectedId, onSelect) {
-  const list = document.createElement("ul");
-  list.className = "books-shelf";
-  list.setAttribute("aria-label", "Published books");
-  books.forEach((book) => {
-    const item = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "book-card";
-    if (book.id === selectedId) {
-      button.classList.add("is-selected");
-    }
-    button.setAttribute("aria-pressed", book.id === selectedId ? "true" : "false");
-    button.addEventListener("click", () => onSelect(book.id));
-
-    const image = document.createElement("img");
-    image.src = book.cover;
-    image.alt = "";
-    image.width = book.coverWidth || 408;
-    image.height = book.coverHeight || 503;
-    image.decoding = "async";
-    image.loading = "lazy";
-
-    const title = document.createElement("strong");
-    title.textContent = book.title;
-
-    const meta = document.createElement("span");
-    meta.textContent = [book.status || "In print", book.year].filter(Boolean).join(" · ");
-
-    button.append(image, title, meta);
-    item.append(button);
-    list.append(item);
-  });
-  return list;
 }
 
 function buildMeta(book) {

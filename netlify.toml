@@ -1,2 +1,253 @@
 [build]
   publish = "."
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/admin"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/backend"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/backend/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/admin.html"
+  to = "/admin"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/books.html"
+  to = "/books"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/book"
+  to = "/books"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/book/"
+  to = "/books"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/book.html"
+  to = "/books"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/chapters.html"
+  to = "/chapters"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/journal.html"
+  to = "/journal"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/blogs.html"
+  to = "/blogs"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/blogs"
+  to = "/blogs.html"
+  status = 200
+
+[[redirects]]
+  from = "/blogs/"
+  to = "/blogs.html"
+  status = 200
+
+[[redirects]]
+  from = "/music.html"
+  to = "/music"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/reviews.html"
+  to = "/reviews"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/author.html"
+  to = "/author"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/contact.html"
+  to = "/contact"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/quiz.html"
+  to = "/quiz"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/resources.html"
+  to = "/resources"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/post.html"
+  to = "/post"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/article-divine-blueprint.html"
+  to = "/article-divine-blueprint"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/article-garden-of-eden.html"
+  to = "/article-garden-of-eden"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/article-heaven-on-earth.html"
+  to = "/article-heaven-on-earth"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/article-america.html"
+  to = "/article-america"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/article-second-adam.html"
+  to = "/article-second-adam"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/article-divine-order.html"
+  to = "/article-divine-order"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/article-reading-groups.html"
+  to = "/article-reading-groups"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/*.html"
+  to = "/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/backend"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/backend/"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/backend/new"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/backend/new/"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/backend/edit/:slug"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/backend/view/:slug"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/assets/blog/:name"
+  to = "/.netlify/functions/api/blog-image/:name"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/:splat.html"
+  status = 200

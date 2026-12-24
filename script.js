@@ -221,16 +221,67 @@ if (document.readyState === "loading") {
 
 const newsletterForm = document.getElementById("newsletterForm");
 const contactForm = document.getElementById("contactForm");
+
+function formStatusNode(form) {
+  let node = form.querySelector("[data-form-status]");
+  if (!node) {
+    node = document.createElement("p");
+    node.dataset.formStatus = "";
+    node.setAttribute("role", "status");
+    form.append(node);
+  }
+  return node;
+}
+
+async function sendLead(payload) {
+  const response = await fetch("/api/leads", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "That note could not be sent.");
+  return data;
+}
+
 if (newsletterForm) {
-  newsletterForm.addEventListener("submit", (event) => {
+  newsletterForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    alert("Thank you. Connect this form to your email provider or backend when you are ready.");
+    const status = formStatusNode(newsletterForm);
+    const email = String(newsletterForm.email && newsletterForm.email.value || "").trim();
+    if (!email) {
+      status.textContent = "Enter a valid email address.";
+      return;
+    }
+    status.textContent = "Sending…";
+    try {
+      await sendLead({ kind: "newsletter", email });
+      newsletterForm.reset();
+      status.textContent = "Thank you. You are on the list for release notes.";
+    } catch (error) {
+      status.textContent = error.message;
+    }
   });
 }
 if (contactForm) {
-  contactForm.addEventListener("submit", (event) => {
+  contactForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    alert("Thank you. Connect this form to your email provider or backend when you are ready.");
+    const status = formStatusNode(contactForm);
+    const name = String(contactForm.name && contactForm.name.value || "").trim();
+    const email = String(contactForm.email && contactForm.email.value || "").trim();
+    const message = String(contactForm.message && contactForm.message.value || "").trim();
+    if (!name || !email || !message) {
+      status.textContent = "Enter your name, email, and message.";
+      return;
+    }
+    status.textContent = "Sending…";
+    try {
+      await sendLead({ kind: "contact", name, email, message });
+      contactForm.reset();
+      status.textContent = "Thank you. Your note is with the author desk.";
+    } catch (error) {
+      status.textContent = error.message;
+    }
   });
 }
 
@@ -480,11 +531,17 @@ if (contactForm) {
     canonical.rel = "canonical";
     document.head.appendChild(canonical);
   }
-  canonical.href = pageUrl.href;
+  const canonicalHref = canonical.getAttribute("href") || "";
+  if (!/^https:\/\//i.test(canonicalHref)) {
+    canonical.href = pageUrl.href;
+  }
 
   const ogUrl = document.querySelector('meta[property="og:url"]');
   if (ogUrl) {
-    ogUrl.setAttribute("content", pageUrl.href);
+    const ogHref = ogUrl.getAttribute("content") || "";
+    if (!/^https:\/\//i.test(ogHref)) {
+      ogUrl.setAttribute("content", pageUrl.href);
+    }
   }
 
   document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach((node) => {
@@ -575,8 +632,8 @@ if (contactForm) {
         "The site names three commitments with the book: absolute faith, absolute love, and absolute obedience.",
       ],
       links: [
-        ["book.html", "Book overview"],
-        ["chapters.html", "All 14 chapters"],
+        ["/books", "Book overview"],
+        ["/chapters", "All 14 chapters"],
       ],
       chips: ["Where should I start?", "What is chapter 6?", "Who is it for?"],
     },
@@ -587,8 +644,8 @@ if (contactForm) {
         "There is one book. The quiz chooses the door. Foundations are chapters 1–5, restoration is chapters 6–10, and nation and purpose are chapters 11–14. Readers who want the whole argument start at chapter 1.",
       ],
       links: [
-        ["quiz.html", "Take the reader quiz"],
-        ["chapters.html", "See the three paths"],
+        ["/quiz", "Take the reader quiz"],
+        ["/chapters", "See the three paths"],
       ],
       chips: ["What is chapter 1?", "What is chapter 12?", "How do groups read it?"],
     },
@@ -599,8 +656,8 @@ if (contactForm) {
         "The site is built for individual readers, teachers and pastors, study groups, and for media or institutions arranging a conversation. Each of those uses is described on the home page.",
       ],
       links: [
-        ["index.html#home-audience", "Who it’s for"],
-        ["article-reading-groups.html", "How a group can read it"],
+        ["/#home-audience", "Who it’s for"],
+        ["/article-reading-groups", "How a group can read it"],
       ],
       chips: ["Where should I start?", "How do I contact Mark?"],
     },
@@ -612,8 +669,8 @@ if (contactForm) {
         "The site calls this a civic echo of a prior theological order, not a substitute for it. Chapters 1–3 are the voice that echo repeats.",
       ],
       links: [
-        ["article-america.html", "Heaven, America, and one vocabulary"],
-        ["quiz.html#nation", "Start at nation and purpose"],
+        ["/article-america", "Heaven, America, and one vocabulary"],
+        ["/quiz#nation", "Start at nation and purpose"],
       ],
       chips: ["What is chapter 14?", "What is divine order?"],
     },
@@ -625,8 +682,8 @@ if (contactForm) {
         "On this site that block is the Restoration path.",
       ],
       links: [
-        ["article-second-adam.html", "Why the book turns there"],
-        ["quiz.html#restoration", "Start at chapter 6"],
+        ["/article-second-adam", "Why the book turns there"],
+        ["/quiz#restoration", "Start at chapter 6"],
       ],
       chips: ["What is chapter 8?", "Where should I start?"],
     },
@@ -638,8 +695,8 @@ if (contactForm) {
         "The later chapters about a nation assume this opening. The site’s essay on divine constitutional order walks through why.",
       ],
       links: [
-        ["article-divine-order.html", "Read the foundations essay"],
-        ["quiz.html#foundations", "Start at chapter 1"],
+        ["/article-divine-order", "Read the foundations essay"],
+        ["/quiz#foundations", "Start at chapter 1"],
       ],
       chips: ["What is chapter 4?", "What is the book about?"],
     },
@@ -648,11 +705,11 @@ if (contactForm) {
       keywords: ["group", "small group", "class", "syllabus", "fourteen weeks", "how do groups", "discussion", "teach"],
       paragraphs: [
         "Use the three paths already published: chapters 1–5, 6–10, and 11–14. A short course can give one meeting to each path. A full reading is one chapter a week.",
-        "The group essay suggests four questions for every meeting: the claim about God, the claim about human beings, the claim about a people, and which commitment — faith, love, or obedience — the chapter weighs.",
+        "The group essay suggests four questions for every meeting: the claim about God, the claim about human beings, the claim about a people, and which commitment, faith, love, or obedience, the chapter weighs.",
       ],
       links: [
-        ["article-reading-groups.html", "How to read with a group"],
-        ["resources.html", "Study resources"],
+        ["/article-reading-groups", "How to read with a group"],
+        ["/resources", "Study resources"],
       ],
       chips: ["Where should I start?", "What are the reviews?"],
     },
@@ -662,7 +719,7 @@ if (contactForm) {
       paragraphs: [
         "The reviews are editorial assessments published on this site. They read the chapter architecture and the author’s public framing. They are not reprints from an outside magazine, and they do not pretend to quote pages that are not public here.",
       ],
-      links: [["reviews.html", "Read the reviews"]],
+      links: [["/reviews", "Read the reviews"]],
       chips: ["What is the book about?", "Where should I start?"],
     },
     {
@@ -671,7 +728,7 @@ if (contactForm) {
       paragraphs: [
         "The journal is the desk essays. Open it for the full list, including any note published since the original four.",
       ],
-      links: [["journal.html", "Open the journal"]],
+      links: [["/journal", "Open the journal"]],
       chips: ["What is chapter 6?", "How do groups read it?"],
     },
     {
@@ -682,8 +739,8 @@ if (contactForm) {
         "Interviews and speaking requests go through the contact form.",
       ],
       links: [
-        ["author.html", "Author profile"],
-        ["contact.html", "Contact"],
+        ["/author", "Author profile"],
+        ["/contact", "Contact"],
       ],
       chips: ["How do I contact Mark?", "What is the book about?"],
     },
@@ -694,8 +751,8 @@ if (contactForm) {
         "Use the contact form for media, speaking, partnerships, and reader questions. Name the topic in the message. The same page has a newsletter signup for release news.",
       ],
       links: [
-        ["contact.html", "Contact form"],
-        ["contact.html#newsletter", "Newsletter"],
+        ["/contact", "Contact form"],
+        ["/contact#newsletter", "Newsletter"],
       ],
       chips: ["Who is Mark H Steffen?", "Where should I start?"],
     },
@@ -707,7 +764,7 @@ if (contactForm) {
       ],
       links: [
         ["https://a.co/d/0iWIUDML", "Buy on Amazon"],
-        ["contact.html", "Request a signed copy"],
+        ["/contact", "Request a signed copy"],
       ],
       chips: ["What is the book about?", "Where should I start?"],
     },
@@ -717,7 +774,7 @@ if (contactForm) {
       paragraphs: [
         "The Resources page points to a reference list on Heaven and how we enter it, plus study materials meant to sit beside the fourteen chapters. It also describes a simple workflow: read one chapter, write the claims in plain language, then cross-check.",
       ],
-      links: [["resources.html", "Resources"]],
+      links: [["/resources", "Resources"]],
       chips: ["How do groups read it?", "Where should I start?"],
     },
     {
@@ -726,7 +783,7 @@ if (contactForm) {
       paragraphs: [
         "I’m the reading guide on this website. I answer from these public pages: the book, the chapters, the quiz, the reviews, and the journal. I am not Mark H Steffen, and I don’t describe manuscript pages that are not published here.",
       ],
-      links: [["book.html", "Start with the book"]],
+      links: [["/books", "Start with the book"]],
       chips: ["What is the book about?", "Where should I start?"],
     },
   ];
@@ -868,10 +925,10 @@ if (contactForm) {
 
   const dock = document.createElement("div");
   dock.className = "guide-dock";
-  if (!location.pathname.endsWith("quiz.html")) {
+  if (!location.pathname.endsWith("/quiz")) {
     const quiz = document.createElement("a");
     quiz.className = "guide-quiz";
-    quiz.href = "quiz.html";
+    quiz.href = "/quiz";
     quiz.textContent = "Reader quiz";
     dock.appendChild(quiz);
   }
@@ -980,16 +1037,16 @@ if (contactForm) {
   function chapterAnswer(number) {
     const titleText = chapters[number - 1];
     const path = number <= 5 ? "Foundations, chapters 1–5" : number <= 10 ? "Restoration, chapters 6–10" : "Nation and Purpose, chapters 11–14";
-    const essay = number <= 5 ? ["article-divine-order.html", "Foundations essay"] : number <= 10 ? ["article-second-adam.html", "Second Adam essay"] : ["article-america.html", "America essay"];
+    const essay = number <= 5 ? ["/article-divine-order", "Foundations essay"] : number <= 10 ? ["/article-second-adam", "Second Adam essay"] : ["/article-america", "America essay"];
     return {
       paragraphs: [
         "Chapter " + String(number).padStart(2, "0") + " is “" + titleText + ".” " + chapterSummaries[number - 1],
         "It sits in " + path + ".",
       ],
       links: [
-        ["chapters.html#chapter-" + String(number).padStart(2, "0"), "Open this chapter"],
+        ["/chapters#chapter-" + String(number).padStart(2, "0"), "Open this chapter"],
         essay,
-        ["quiz.html", "Find your starting chapter"],
+        ["/quiz", "Find your starting chapter"],
       ],
       chips: ["Where should I start?", "What is the book about?"],
     };
@@ -1011,8 +1068,8 @@ if (contactForm) {
       return {
         paragraphs: ["You’re welcome. The chapter list and the quiz are the fastest next steps."],
         links: [
-          ["quiz.html", "Reader quiz"],
-          ["chapters.html", "Chapters"],
+          ["/quiz", "Reader quiz"],
+          ["/chapters", "Chapters"],
         ],
         chips: welcome.chips,
       };
@@ -1041,8 +1098,8 @@ if (contactForm) {
           "I can answer from this site: the book’s argument, any chapter by number, the quiz, the reviews, the journal, the author, and how to get in touch.",
         ],
         links: [
-          ["book.html", "Book overview"],
-          ["contact.html", "Contact"],
+          ["/books", "Book overview"],
+          ["/contact", "Contact"],
         ],
         chips: welcome.chips,
       };
@@ -1554,6 +1611,9 @@ if (contactForm) {
     const driveHost = /drive\.google\.com|docs\.google\.com|drive\.usercontent\.google\.com/i.test(value);
     const id = file ? file[1] : (driveHost && query ? query[1] : "");
     if (id) {
+      if (id === "15_eBE4ceGvYafP9aOXT48Xbc0kzSgR7x") {
+        return { kind: "video", src: "assets/trailer.mp4?v=2" };
+      }
       return {
         kind: "embed",
         src: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/preview",
@@ -1584,14 +1644,20 @@ if (contactForm) {
     if (window.SiteAudio) window.SiteAudio.pause();
   };
 
-  const playCurrent = async () => {
+  const playCurrent = async (force) => {
+    if (playbackRequested && force !== true) return;
+    playbackRequested = true;
     const token = ++loadToken;
     if (!source) {
       setStatus("The trailer file is missing.", "error");
       return;
     }
     setStatus("Loading trailer…", "loading");
-    pauseMusic();
+    video.loop = true;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.autoplay = true;
+    video.playsInline = true;
     if (source.kind === "embed") {
       video.pause();
       video.hidden = true;
@@ -1654,17 +1720,41 @@ if (contactForm) {
   });
   video.addEventListener("ended", () => {
     video.currentTime = 0;
-    setStatus("Play the trailer again.", "ready");
-    start.hidden = false;
-    start.textContent = "Play trailer";
+    const again = video.play();
+    if (again && typeof again.catch === "function") {
+      again.catch(() => {
+        setStatus("Play the trailer again.", "ready");
+        start.hidden = false;
+        start.textContent = "Play trailer";
+      });
+    }
   });
-  video.addEventListener("play", pauseMusic);
-  start.addEventListener("click", playCurrent);
+  video.addEventListener("volumechange", () => {
+    if (!video.muted && video.volume > 0 && !video.paused) pauseMusic();
+  });
+  start.addEventListener("click", () => playCurrent(true));
   if (retry) retry.addEventListener("click", () => {
+    playbackRequested = false;
     video.removeAttribute("src");
     video.load();
-    playCurrent();
+    playCurrent(true);
   });
+
+  let playbackRequested = false;
+
+  const startWhenNear = () => {
+    if (!source) return;
+    if (!("IntersectionObserver" in window)) {
+      playCurrent();
+      return;
+    }
+    const watch = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      watch.disconnect();
+      playCurrent();
+    }, { rootMargin: "0px", threshold: 0.2 });
+    watch.observe(screen);
+  };
 
   window.SiteTrailer = {
     setSource(url) {
@@ -1685,9 +1775,8 @@ if (contactForm) {
         setStatus("The trailer file is missing.", "error");
         return;
       }
-      setStatus("Mark Steffen Video Trailer", "ready");
-      start.hidden = false;
-      start.textContent = "Play trailer";
+      playbackRequested = false;
+      startWhenNear();
     },
   };
 

@@ -13,10 +13,10 @@
       "id": "books",
       "file": "books.html",
       "label": "Books",
-      "title": "Books | The Constitution of God | Mark H Steffen",
-      "heading": "Books",
-      "lead": "Each published volume is listed here.",
-      "description": "The books of Mark H Steffen: volumes in print, and titles added here when they are published."
+      "title": "Mark Steffen Books on Spiritual Law & Eternal Life",
+      "heading": "Mark Steffen Books on Spiritual Law, Eternal Life, and Understanding Death",
+      "lead": "Explore the Spiritual Books by Mark Steffen",
+      "description": "Explore Mark Steffen books on spiritual laws, divine truth, eternal life, and life beyond death through two thought-provoking titles."
     },
     {
       "id": "chapters",
@@ -42,8 +42,8 @@
       "label": "Blogs",
       "title": "Blogs | The Constitution of God | Mark H Steffen",
       "heading": "Blogs",
-      "lead": "Notes from the manuscripts behind The Constitution of God : the divine blueprint, the garden, heaven on earth, and new posts from the desk.",
-      "description": "Three blogs from Mark H Steffen: the divine blueprint, the Garden of Eden, and heaven on earth."
+      "lead": "Notes from the desk of Mark H Steffen.",
+      "description": "Blog posts from Mark H Steffen on The Constitution of God."
     },
     {
       "id": "music",
@@ -80,6 +80,24 @@
       "heading": "Contact",
       "lead": "The Constitution of God is available on Amazon. Write here for a signed set, books for a study group, or a speaking invitation.",
       "description": "Contact for media, speaking, and book updates for The Constitution of God."
+    },
+    {
+      "id": "quiz",
+      "file": "quiz.html",
+      "label": "Reader quiz",
+      "title": "Which Book Should I Read? | The Constitution of God | Mark H Steffen",
+      "heading": "Which Book Should I Read?",
+      "lead": "Six questions, one manuscript. Find the right starting chapter in The Constitution of God: foundations, restoration, nation and purpose, or the full arc.",
+      "description": "Six questions, one manuscript. Find the right starting chapter in The Constitution of God: foundations, restoration, nation and purpose, or the full arc."
+    },
+    {
+      "id": "resources",
+      "file": "resources.html",
+      "label": "Resources",
+      "title": "Resources | The Constitution of God | Mark H Steffen",
+      "heading": "Resources",
+      "lead": "Reference list, study materials, and supplementary content.",
+      "description": "Reference list, study materials, and supplementary content."
     }
   ]
 }

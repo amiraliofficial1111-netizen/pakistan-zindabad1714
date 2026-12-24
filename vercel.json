@@ -1,0 +1,24 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/blogs", "destination": "/blogs.html" },
+    { "source": "/post", "destination": "/post.html" },
+    { "source": "/journal", "destination": "/journal.html" },
+    { "source": "/books", "destination": "/books.html" },
+    { "source": "/chapters", "destination": "/chapters.html" },
+    { "source": "/reviews", "destination": "/reviews.html" },
+    { "source": "/music", "destination": "/music.html" },
+    { "source": "/author", "destination": "/author.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/quiz", "destination": "/quiz.html" },
+    { "source": "/resources", "destination": "/resources.html" },
+    { "source": "/article-divine-blueprint", "destination": "/article-divine-blueprint.html" },
+    { "source": "/article-garden-of-eden", "destination": "/article-garden-of-eden.html" },
+    { "source": "/article-heaven-on-earth", "destination": "/article-heaven-on-earth.html" },
+    { "source": "/article-america", "destination": "/article-america.html" },
+    { "source": "/article-second-adam", "destination": "/article-second-adam.html" },
+    { "source": "/article-divine-order", "destination": "/article-divine-order.html" },
+    { "source": "/article-reading-groups", "destination": "/article-reading-groups.html" }
+  ]
+}

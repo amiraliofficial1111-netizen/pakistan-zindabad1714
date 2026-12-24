@@ -1,0 +1,13 @@
+.git
+.git/**
+__pycache__/
+*.bak
+credentials.json
+.desk-tokens
+leads.json
+WhatsApp Audio*
+*.mpeg
+*.docx
+.vercel
+serve.py
+node_modules
